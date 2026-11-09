@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * CloudWords Multi-Room
+ * GKY Alam Sutera Multi-Room
  * ---------------------
  * Express + Socket.IO server untuk banyak room word cloud.
  *
@@ -54,7 +54,7 @@ function errorResponse(error) {
   return { ok: false, code: 'ERROR', message: 'Terjadi kesalahan di server.' };
 }
 
-function createCloudWordsServer(overrides = {}) {
+function createGKY Alam SuteraServer(overrides = {}) {
   const config = createConfig(overrides);
   const repository = new JsonRoomRepository(config.dataDir);
   const registry = new RoomRegistry({ repository, config });
@@ -159,7 +159,7 @@ function createCloudWordsServer(overrides = {}) {
     const isFull = role !== 'audience';
     return {
       room: roomView(room),
-      words: registry.formatWords(room, isFull ? config.maxCloudWords : 5),
+      words: registry.formatWords(room, isFull ? config.maxGKY Alam Sutera : 5),
       stats: buildStats(room),
       recent: role === 'operator' || role === 'admin' ? room.recent : [],
       recording: isFull ? { ...room.recording } : null,
@@ -198,7 +198,7 @@ function createCloudWordsServer(overrides = {}) {
         continue;
       }
 
-      const words = registry.formatWords(room, config.maxCloudWords);
+      const words = registry.formatWords(room, config.maxGKY Alam Sutera);
       const cache = cacheFor(roomId);
       const wordsJSON = JSON.stringify(words);
       if (cache.words !== wordsJSON) {
@@ -367,7 +367,7 @@ function createCloudWordsServer(overrides = {}) {
   function sendNotFound(res, message) {
     res.status(404).type('html').send(`<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Room tidak ditemukan — CloudWords</title>
+<title>Room tidak ditemukan — GKY Alam Sutera</title>
 <link rel="stylesheet" href="/css/style.css"></head>
 <body class="audience-page"><main class="audience-main"><section class="audience-card">
 <p class="eyebrow">404</p><h1 class="question">${message}</h1>
@@ -848,13 +848,13 @@ function createCloudWordsServer(overrides = {}) {
 }
 
 if (require.main === module) {
-  const instance = createCloudWordsServer();
+  const instance = createGKY Alam SuteraServer();
   instance
     .start()
     .then(() => {
       const port = instance.config.port;
       console.log('');
-      console.log('  ☁  CloudWords — Multi-Room Word Cloud');
+      console.log('  ☁  GKY Alam Sutera — Multi-Room Word Cloud');
       console.log(`  ➜  Lobby        : http://localhost:${port}/`);
       console.log(`  ➜  Super admin  : http://localhost:${port}/admin`);
       console.log(`  ➜  Health       : http://localhost:${port}/health`);
@@ -882,4 +882,4 @@ if (require.main === module) {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-module.exports = { createCloudWordsServer };
+module.exports = { createGKY Alam SuteraServer };

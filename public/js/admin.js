@@ -3,7 +3,7 @@
 /** Super admin: login, kelola room, bagi link, dan preview read-only. */
 (function () {
   const UI = window.UI;
-  const TOKEN_KEY = 'cloudwords:admin-token';
+  const TOKEN_KEY = 'GKY Alam Sutera:admin-token';
   const DEFAULT_QUESTION = 'Apa satu kata yang menggambarkan harimu?';
 
   const loginView = document.getElementById('loginView');

@@ -1,14 +1,14 @@
-# CloudWords Multi-Room — Design
+# GKY Alam Sutera Multi-Room — Design
 
 - **Status:** Draft untuk disetujui
 - **Tanggal:** 2026-10-28
-- **Menggantikan:** perilaku single-room pada aplikasi CloudWords saat ini
+- **Menggantikan:** perilaku single-room pada aplikasi GKY Alam Sutera saat ini
 
 ---
 
 ## 1. Ringkasan
 
-CloudWords diubah dari satu sesi word cloud global menjadi **banyak room yang bisa live bersamaan**. Setiap room memiliki nama, pertanyaan, peserta, frekuensi kata, tampilan, dan status sendiri.
+GKY Alam Sutera diubah dari satu sesi word cloud global menjadi **banyak room yang bisa live bersamaan**. Setiap room memiliki nama, pertanyaan, peserta, frekuensi kata, tampilan, dan status sendiri.
 
 Ada tiga jenis perangkat:
 
@@ -518,7 +518,7 @@ Perilaku:
 - UI operator menampilkan peringatan + tombol **Lanjutkan rekaman**.
 - Resume memanggil `recorder.start()` lagi (user gesture), lalu mengirim `operator:resume-recording` dengan segmen baru.
 - Server menerima `operator:resume-recording` saat `status === "live"`, mencatat `recording.status = "recording"`, `ownerId`, dan `segment` baru, lalu broadcast `recording:update`.
-- Resume membuat **file segmen baru** (file terpisah), mis. `cloudwords-<room>-part2-<timestamp>.webm`.
+- Resume membuat **file segmen baru** (file terpisah), mis. `GKY Alam Sutera-<room>-part2-<timestamp>.webm`.
 - Display tetap menampilkan word cloud; indikator REC di display berubah menjadi “recording terputus” bila fitur indikator dipakai.
 - Hanya End yang mengakhiri room.
 

@@ -1,6 +1,6 @@
-# Dokumentasi CloudWords
+# Dokumentasi GKY Alam Sutera
 
-Dokumentasi teknis dan operasional aplikasi word cloud multi-room CloudWords.
+Dokumentasi teknis dan operasional aplikasi word cloud multi-room GKY Alam Sutera.
 
 ## Daftar dokumen
 

@@ -2,7 +2,7 @@
 
 ## Gambaran sistem
 
-CloudWords adalah aplikasi Node.js satu proses dengan tiga lapisan:
+GKY Alam Sutera adalah aplikasi Node.js satu proses dengan tiga lapisan:
 
 ```text
 Browser (peserta / display / operator / superadmin)

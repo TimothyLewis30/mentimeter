@@ -9,8 +9,8 @@ const date = new Date('2026-10-28T10:15:30.000Z');
 
 test('recording filenames use a sanitized per-room prefix', () => {
   assert.equal(
-    buildFilename('CloudWords Ruang A/part 2', 'video/webm;codecs=vp9', date),
-    'cloudwords-ruang-a-part-2-2026-10-28_10-15-30.webm'
+    buildFilename('GKY Alam Sutera Ruang A/part 2', 'video/webm;codecs=vp9', date),
+    'GKY Alam Sutera-ruang-a-part-2-2026-10-28_10-15-30.webm'
   );
 });
 

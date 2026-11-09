@@ -9,7 +9,7 @@ const path = require('path');
 const { JsonRoomRepository } = require('../lib/room-repository');
 
 async function tempDir() {
-  return fs.mkdtemp(path.join(os.tmpdir(), 'cloudwords-repo-'));
+  return fs.mkdtemp(path.join(os.tmpdir(), 'GKY Alam Sutera-repo-'));
 }
 
 function sampleRoom(overrides = {}) {

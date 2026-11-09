@@ -7,11 +7,11 @@ const os = require('os');
 const path = require('path');
 const { io } = require('socket.io-client');
 
-const { createCloudWordsServer } = require('../server');
+const { createGKY Alam SuteraServer } = require('../server');
 
 async function startServer() {
-  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cloudwords-server-'));
-  const instance = createCloudWordsServer({
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'GKY Alam Sutera-server-'));
+  const instance = createGKY Alam SuteraServer({
     dataDir,
     adminPassword: 'admin-test',
     sessionSecret: 'session-test-secret',

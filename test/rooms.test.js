@@ -11,7 +11,7 @@ const { JsonRoomRepository } = require('../lib/room-repository');
 const { RoomRegistry, RoomError, normalizeAnswer } = require('../lib/rooms');
 
 async function makeRegistry(overrides = {}) {
-  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cloudwords-rooms-'));
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'GKY Alam Sutera-rooms-'));
   const config = createConfig({ dataDir, ...overrides });
   const repository = new JsonRoomRepository(dataDir);
   const registry = new RoomRegistry({ repository, config });

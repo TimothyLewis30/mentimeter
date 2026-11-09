@@ -1,4 +1,4 @@
-# CloudWords — Multi-Room Real-time Word Cloud
+# GKY Alam Sutera — Multi-Room Real-time Word Cloud
 
 Aplikasi word cloud **real-time multi-room** bergaya Mentimeter, dibangun dengan
 **Node.js + Express + Socket.IO** dan **HTML/CSS/JS native**. Beberapa room dapat
@@ -228,7 +228,7 @@ Environment tidak menimpa isi file. Jika ingin mengganti permanen, edit file JSO
 Lokasi file bisa dipindah dengan `CREDENTIALS_FILE`:
 
 ```bash
-CREDENTIALS_FILE=/etc/cloudwords/credentials.json npm start
+CREDENTIALS_FILE=/etc/GKY Alam Sutera/credentials.json npm start
 ```
 
 Token operator juga kredensial. Token tersebut disimpan di `data/rooms.json`

@@ -44,7 +44,7 @@ npm start
 Saat start, server menampilkan lokasi data dan file kredensial:
 
 ```text
-☁  CloudWords — Multi-Room Word Cloud
+☁  GKY Alam Sutera — Multi-Room Word Cloud
 ➜  Lobby        : http://localhost:3000/
 ➜  Super admin  : http://localhost:3000/admin
 ➜  Health       : http://localhost:3000/health
@@ -88,7 +88,7 @@ Environment tidak mengubah isi file. Untuk perubahan permanen, edit JSON.
 Lokasi file bisa dipindah:
 
 ```powershell
-$env:CREDENTIALS_FILE='C:\secrets\cloudwords.json'
+$env:CREDENTIALS_FILE='C:\secrets\GKY Alam Sutera.json'
 npm start
 ```
 

@@ -1,8 +1,8 @@
-# CloudWords Multi-Room Implementation Plan
+# GKY Alam Sutera Multi-Room Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Mengubah CloudWords single-room menjadi aplikasi multi-room real-time dengan super admin pusat, operator per room, waiting room, recording per room, dan word cloud yang selalu menempatkan kata teratas di tengah.
+**Goal:** Mengubah GKY Alam Sutera single-room menjadi aplikasi multi-room real-time dengan super admin pusat, operator per room, waiting room, recording per room, dan word cloud yang selalu menempatkan kata teratas di tengah.
 
 **Architecture:** Express + Socket.IO tetap satu proses. State room disimpan di memory dan dipersistenkan lewat `JsonRoomRepository` ke `data/rooms.json`, `data/rooms/<id>.json`, dan `data/archive/`. Dua namespace Socket.IO: `/room` (peserta, display, operator, admin watcher) dan `/admin` (super admin). Broadcast di-throttle per room.
 
@@ -44,7 +44,7 @@
 - Modify: `package.json`
 
 **Interfaces:**
-- `createConfig(overrides = {}) -> { port, broadcastInterval, maxAnswerLength, maxUniqueWords, maxCloudWords, answerCooldownMs, recentLimit, maxRooms, adminPassword, sessionSecret, adminTokenTtlMs, dataDir }`
+- `createConfig(overrides = {}) -> { port, broadcastInterval, maxAnswerLength, maxUniqueWords, maxGKY Alam Sutera, answerCooldownMs, recentLimit, maxRooms, adminPassword, sessionSecret, adminTokenTtlMs, dataDir }`
 - `hashPassword(value: string) -> string`
 - `verifyPassword(input: string, expected: string) -> boolean`
 - `signAdminToken({ secret, ttlMs, now? }) -> { token, expiresAt }`
@@ -88,7 +88,7 @@
 - Test: `test/server.test.js`
 
 **Interfaces:**
-- `createCloudWordsServer(overrides?) -> { app, server, io, registry, repository, config, start(port?), stop() }`
+- `createGKY Alam SuteraServer(overrides?) -> { app, server, io, registry, repository, config, start(port?), stop() }`
 - HTTP: `GET /`, `/room/:roomId`, `/display/:roomId`, `/operator/:roomId`, `/admin`, `/superadmin`, `GET /api/rooms`, `POST /api/admin/login`, `GET /health`
 - Namespaces `/room` and `/admin`; events as in spec sections 9.1 and 9.2 plus `room:meta`.
 

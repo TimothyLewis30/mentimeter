@@ -4,7 +4,7 @@
 (function () {
   const UI = window.UI;
   const roomId = UI.roomIdFromPath();
-  const tokenKey = `cloudwords:operator:${roomId}`;
+  const tokenKey = `GKY Alam Sutera:operator:${roomId}`;
 
   const connectionPill = document.getElementById('connectionPill');
   const connectionText = document.getElementById('connectionText');
@@ -109,7 +109,7 @@
   let recorder = null;
   try {
     recorder = new window.ScreenRecorder({
-      filenamePrefix: `cloudwords-${slugify(roomId)}-part1`,
+      filenamePrefix: `GKY Alam Sutera-${slugify(roomId)}-part1`,
       onStateChange: handleRecorderState,
       onPreview: handlePreview,
       onError: handleRecorderError,
@@ -280,7 +280,7 @@
     state.room = room;
     operatorRoomName.textContent = room.name || 'Room';
     operatorRoomId.textContent = room.id || roomId;
-    document.title = `${room.name || 'Room'} — Operator CloudWords`;
+    document.title = `${room.name || 'Room'} — Operator GKY Alam Sutera`;
     footerRoomQuestion.textContent = room.question || '—';
 
     const links = UI.roomLinks({ ...room, id: room.id || roomId });
@@ -301,7 +301,7 @@
   function setPrefix(segment) {
     if (!recorder) return;
     const name = state.room ? state.room.name : roomId;
-    recorder.setFilenamePrefix(`cloudwords-${slugify(name)}-part${segment}`);
+    recorder.setFilenamePrefix(`GKY Alam Sutera-${slugify(name)}-part${segment}`);
   }
 
   async function startRoom() {

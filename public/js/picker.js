@@ -42,7 +42,7 @@
   document.getElementById('pickerEyebrow').textContent = copy.eyebrow;
   document.getElementById('pickerTitle').textContent = copy.title;
   document.getElementById('pickerLead').textContent = copy.lead;
-  document.title = `${copy.title} — CloudWords`;
+  document.title = `${copy.title} — GKY Alam Sutera`;
 
   let loading = false;
   let pollTimer = null;
