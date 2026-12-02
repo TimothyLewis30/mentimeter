@@ -49,7 +49,9 @@
   }
 
   function roomIdFromPath(pathname = window.location.pathname) {
-    const match = String(pathname).match(/\/(?:room|display|operator)\/([^/?#]+)/);
+    const match = String(pathname).match(
+      /\/(?:room|display(?:-video|Video)?|operator)\/([^/?#]+)/
+    );
     return match ? decodeURIComponent(match[1]) : '';
   }
 
@@ -146,6 +148,7 @@
     return {
       participant: `${origin}/room/${id}`,
       display: `${origin}/display/${id}`,
+      displayVideo: `${origin}/display-video/${id}`,
       operator: `${origin}/operator/${id}?token=${encodeURIComponent(room.operatorToken || '')}`,
     };
   }

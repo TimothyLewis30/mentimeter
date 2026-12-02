@@ -5,34 +5,42 @@
  * --------------
  * Merekam tab/layar browser memakai MediaRecorder API (tanpa render server-side).
  *
- * - Memilih codec terbaik yang didukung browser (VP9/VP8 WebM, fallback MP4).
- * - Auto-download file hasil rekaman (.webm / .mp4).
+ * - Memprioritaskan MP4 (H.264) agar file langsung .mp4 di Chrome/Edge/Safari.
+ * - Fallback ke WebM hanya bila browser tidak mendukung MP4.
+ * - Auto-download file hasil rekaman (.mp4 / .webm).
  * - Berhenti otomatis jika user menghentikan share screen dari browser.
  */
 
 (function () {
   const MIME_CANDIDATES = [
+    'video/mp4;codecs=avc1.42E01E',
+    'video/mp4;codecs=avc1',
+    'video/mp4',
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
     'video/webm;codecs=vp9,opus',
     'video/webm;codecs=vp8,opus',
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm',
-    'video/mp4;codecs=h264,aac',
-    'video/mp4',
   ];
 
-  function pickMimeType() {
-    if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
-      return '';
-    }
+  function chooseMimeType(isSupported) {
+    if (typeof isSupported !== 'function') return '';
     for (const type of MIME_CANDIDATES) {
       try {
-        if (MediaRecorder.isTypeSupported(type)) return type;
+        if (isSupported(type)) return type;
       } catch (err) {
         /* ignore */
       }
     }
     return '';
+  }
+
+  function pickMimeType() {
+    if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+      return '';
+    }
+    return chooseMimeType((type) => MediaRecorder.isTypeSupported(type));
   }
 
   function formatDuration(ms) {
@@ -370,6 +378,6 @@
 
   if (typeof window !== 'undefined') window.ScreenRecorder = ScreenRecorder;
   if (typeof module === 'object' && module.exports) {
-    module.exports = { ScreenRecorder, buildFilename, normalizePrefix };
+    module.exports = { ScreenRecorder, buildFilename, normalizePrefix, chooseMimeType, MIME_CANDIDATES };
   }
 })();

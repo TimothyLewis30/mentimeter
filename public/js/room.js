@@ -86,7 +86,7 @@
     if (room) {
       roomName.textContent = room.name || 'Room';
       questionText.textContent = room.question || '';
-      document.title = `${room.name || 'Room'} — GKY Alam Sutera`;
+      document.title = `${room.name || 'Room'} — CloudWords`;
     }
 
     if (stats) {
@@ -156,7 +156,7 @@
     if (!payload) return;
     if (payload.name) {
       roomName.textContent = payload.name;
-      document.title = `${payload.name} — GKY Alam Sutera`;
+      document.title = `${payload.name} — CloudWords`;
     }
     if (payload.question) questionText.textContent = payload.question;
   });

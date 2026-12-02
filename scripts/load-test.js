@@ -45,7 +45,7 @@ const args = parseArgs(process.argv.slice(2));
 
 if (args.help || args.h) {
   console.log(`
-GKY Alam Sutera load test (multi-room)
+CloudWords load test (multi-room)
 
   --url <url>           URL server (default: http://localhost:3000)
   --room <roomId>       ID room target, wajib (contoh: r_2d845ea3a4)
@@ -319,7 +319,7 @@ function runClient(index) {
 
 async function main() {
   console.log('');
-  console.log('  ☁  GKY Alam Sutera Load Test');
+  console.log('  ☁  CloudWords Load Test');
   console.log(`  Room ${ROOM_ID} · ${CLIENTS} koneksi ke ${URL}`);
   console.log('');
 

@@ -9,7 +9,7 @@ const path = require('path');
 const { loadCredentials, credentialsFileFor, CredentialsError } = require('../lib/credentials');
 
 function tempDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'GKY Alam Sutera-credentials-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'cloudwords-credentials-'));
 }
 
 function readJson(file) {

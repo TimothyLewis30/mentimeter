@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Tampilan bersih untuk merekam momen word cloud.">
+  <meta name="theme-color" content="#06030d">
+  <title>Display Video — CloudWords</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="display-page display-video-page">
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="orb orb--pink" aria-hidden="true"></div>
+  <div class="orb orb--violet" aria-hidden="true"></div>
+  <div class="orb orb--cyan" aria-hidden="true"></div>
+
+  <main class="display-video-shell">
+    <header class="display-video-header">
+      <div class="display-video-brand">
+        <img
+          class="display-video-brand__logo"
+          id="churchLogo"
+          src="/branding/LOGO GKY ALSUT.png"
+          alt="Logo GKY Alam Sutera"
+          decoding="async"
+        />
+        <span class="display-video-brand__name" id="churchName">GKY Alam Sutera</span>
+      </div>
+    </header>
+
+    <section class="display-video-question-wrap" aria-labelledby="questionText">
+      <div class="display-question-card">
+        <span class="display-question-label">Pertanyaan</span>
+        <h1 class="display-question" id="questionText">Memuat pertanyaan…</h1>
+      </div>
+    </section>
+
+    <section class="canvas-stage display-video-stage" aria-label="Word cloud live">
+      <canvas id="wordCloudCanvas" role="img" aria-label="Word cloud jawaban peserta"></canvas>
+
+      <div class="display-video-empty" id="videoEmptyState">
+        <h2 id="videoEmptyTitle">Menunggu operator memulai</h2>
+        <p id="videoEmptyText">Word cloud akan tampil saat sesi dimulai.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="/vendor/d3.layout.cloud.js" defer></script>
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/wordcloud-center.js" defer></script>
+  <script src="/js/wordcloud-overlap.js" defer></script>
+  <script src="/js/wordcloud-balance.js" defer></script>
+  <script src="/js/wordcloud.js" defer></script>
+  <script src="/js/display-video.js" defer></script>
+</body>
+</html>

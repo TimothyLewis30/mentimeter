@@ -4,7 +4,7 @@
 (function () {
   const UI = window.UI;
   const roomId = UI.roomIdFromPath();
-  const tokenKey = `GKY Alam Sutera:operator:${roomId}`;
+  const tokenKey = `cloudwords:operator:${roomId}`;
 
   const connectionPill = document.getElementById('connectionPill');
   const connectionText = document.getElementById('connectionText');
@@ -25,9 +25,13 @@
   const resetButton = document.getElementById('resetButton');
   const participantLink = document.getElementById('participantLink');
   const displayLink = document.getElementById('displayLink');
+  const displayVideoLink = document.getElementById('displayVideoLink');
   const openDisplayLink = document.getElementById('openDisplayLink');
+  const openDisplayVideoLink = document.getElementById('openDisplayVideoLink');
   const copyParticipant = document.getElementById('copyParticipant');
   const copyDisplay = document.getElementById('copyDisplay');
+  const copyDisplayVideo = document.getElementById('copyDisplayVideo');
+  const startCueToggle = document.getElementById('startCueToggle');
   const recBadge = document.getElementById('recBadge');
   const recStatus = document.getElementById('recStatus');
   const recTimer = document.getElementById('recTimer');
@@ -98,6 +102,30 @@
     return `owner-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   }
 
+  const CUE_KEY = 'cloudwords:start-cue';
+
+  function cueEnabled() {
+    try {
+      const stored = localStorage.getItem(CUE_KEY);
+      if (stored === null) return true;
+      return stored !== 'off';
+    } catch (err) {
+      return true;
+    }
+  }
+
+  function setCueEnabled(value) {
+    try {
+      localStorage.setItem(CUE_KEY, value ? 'on' : 'off');
+    } catch (err) {
+      /* ignore storage failures */
+    }
+  }
+
+  function delay(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
   function slugify(value) {
     return String(value || 'room')
       .toLowerCase()
@@ -109,7 +137,7 @@
   let recorder = null;
   try {
     recorder = new window.ScreenRecorder({
-      filenamePrefix: `GKY Alam Sutera-${slugify(roomId)}-part1`,
+      filenamePrefix: `cloudwords-${slugify(roomId)}-part1`,
       onStateChange: handleRecorderState,
       onPreview: handlePreview,
       onError: handleRecorderError,
@@ -127,6 +155,15 @@
   if (!recorder || !window.ScreenRecorder.isSupported()) {
     startButton.disabled = true;
     startButton.textContent = 'Recording tidak didukung browser ini';
+  }
+
+  if (startCueToggle) {
+    startCueToggle.checked = cueEnabled();
+    if (window.StartCue && !window.StartCue.isSupported) {
+      startCueToggle.checked = false;
+      startCueToggle.disabled = true;
+    }
+    startCueToggle.addEventListener('change', () => setCueEnabled(startCueToggle.checked));
   }
 
   if (!token) {
@@ -242,6 +279,13 @@
       downloadLink.textContent = `Unduh rekaman (${window.ScreenRecorder.formatBytes(file.size)})`;
       downloadLink.hidden = false;
     }
+    if (file.mimeType && !String(file.mimeType).includes('mp4')) {
+      UI.toast(
+        'Browser ini menyimpan rekaman sebagai WebM karena MP4 tidak didukung.',
+        'warning',
+        7000
+      );
+    }
   }
 
   function handleRecorderError(error) {
@@ -280,13 +324,15 @@
     state.room = room;
     operatorRoomName.textContent = room.name || 'Room';
     operatorRoomId.textContent = room.id || roomId;
-    document.title = `${room.name || 'Room'} — Operator GKY Alam Sutera`;
+    document.title = `${room.name || 'Room'} — Operator CloudWords`;
     footerRoomQuestion.textContent = room.question || '—';
 
     const links = UI.roomLinks({ ...room, id: room.id || roomId });
     participantLink.textContent = links.participant;
     displayLink.textContent = links.display;
+    displayVideoLink.textContent = links.displayVideo;
     openDisplayLink.href = links.display;
+    openDisplayVideoLink.href = links.displayVideo;
   }
 
   function updateStats(stats) {
@@ -301,11 +347,44 @@
   function setPrefix(segment) {
     if (!recorder) return;
     const name = state.room ? state.room.name : roomId;
-    recorder.setFilenamePrefix(`GKY Alam Sutera-${slugify(name)}-part${segment}`);
+    recorder.setFilenamePrefix(`displayvideo-${slugify(name)}-part${segment}`);
+  }
+
+  function openDisplayVideoWindow() {
+    if (!state.room) return null;
+    const links = UI.roomLinks({ ...state.room, id: state.room.id || roomId });
+    try {
+      const win = window.open(
+        links.displayVideo,
+        'cloudwords-display-video',
+        'popup=yes,width=1280,height=720'
+      );
+      if (win && !win.closed) {
+        try {
+          win.focus();
+        } catch (err) {
+          /* ignore focus failures */
+        }
+      }
+      return win;
+    } catch (err) {
+      return null;
+    }
   }
 
   async function startRoom() {
     if (!recorder || state.starting || state.superseded) return;
+
+    if (window.StartCue) window.StartCue.unlock();
+    const videoWindow = openDisplayVideoWindow();
+    if (!videoWindow) {
+      UI.toast(
+        'Popup Display Video diblokir. Klik “Buka Display Video”, lalu mulai lagi.',
+        'warning',
+        7000
+      );
+    }
+
     state.starting = true;
     state.suppressInterrupt = false;
     state.segment = 1;
@@ -313,6 +392,7 @@
     updateControls();
 
     try {
+      if (videoWindow) await delay(350);
       await recorder.start();
     } catch (err) {
       state.starting = false;
@@ -348,6 +428,7 @@
         }
         setRoomStatus('live');
         state.serverRecording = { status: 'recording', segment: 1 };
+        if (window.StartCue && cueEnabled()) window.StartCue.play();
         updateControls();
       }
     );
@@ -590,6 +671,16 @@
     copyDisplay.addEventListener('click', async () => {
       const ok = await UI.copyText(displayLink.textContent);
       UI.toast(ok ? 'Link display disalin.' : 'Gagal menyalin link display.', ok ? 'success' : 'error');
+    });
+  }
+
+  if (copyDisplayVideo) {
+    copyDisplayVideo.addEventListener('click', async () => {
+      const ok = await UI.copyText(displayVideoLink.textContent);
+      UI.toast(
+        ok ? 'Link Display Video disalin.' : 'Gagal menyalin link Display Video.',
+        ok ? 'success' : 'error'
+      );
     });
   }
 

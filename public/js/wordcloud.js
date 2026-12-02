@@ -331,11 +331,56 @@
       });
     }
 
+    /** Ukur ulang kotak kata dengan ukuran font final setelah pemusatan/skala. */
+    measurePlaced(placed) {
+      for (const item of placed) {
+        this.ctx.font = `800 ${Math.max(1, item.size)}px ${this.fontFamily}`;
+        const metrics = this.ctx.measureText(item.text || '');
+        item.width = Number.isFinite(metrics.width) ? metrics.width : 0;
+        item.height = Math.max(1, Number(item.size) || 0) * 1.15;
+      }
+    }
+
+    /** Buang kata yang kotaknya benar-benar menimpa kata berperingkat lebih tinggi. */
+    dropOverlaps(placed) {
+      const helper = window.WordCloudOverlap;
+      if (!helper || typeof helper.removeOverlaps !== 'function') return placed;
+
+      this.measurePlaced(placed);
+      return helper.removeOverlaps(placed, {
+        padding: Math.max(1, this.padding * 0.25),
+        minOverlapRatio: 0.12,
+      });
+    }
+
+    /**
+     * Seimbangkan jumlah kata di kiri dan kanan kata utama, supaya kata
+     * peringkat 0 terlihat benar-benar di tengah.
+     */
+    balanceSides(placed) {
+      const helper = window.WordCloudBalance;
+      if (!helper || typeof helper.balance !== 'function') return placed;
+
+      helper.balance(placed, {
+        width: this.width,
+        height: this.height,
+        padding: Math.max(1, this.padding),
+      });
+      return placed;
+    }
+
     applyLayout(placed) {
       if (this.destroyed) return;
 
       // Jaminan keras: kata peringkat pertama tepat di tengah kanvas.
       this.centerTopWord(placed);
+
+      // Rapikan tabrakan lebih dulu, lalu seimbangkan kiri/kanan. Balance
+      // memeriksa ulang tabrakan, jadi hasil akhirnya tetap bebas overlap.
+      placed = this.dropOverlaps(placed);
+      placed = this.balanceSides(placed);
+      placed = this.dropOverlaps(placed);
+      placed = this.balanceSides(placed);
 
       const target = new Map();
 

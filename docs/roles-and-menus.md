@@ -12,6 +12,7 @@
   - Pemilih Peserta `/join`
   - Waiting room / form jawaban `/room/<id>`
   - Display `/display/<id>`
+  - Display Video `/display-video/<id>`
 - Halaman **Admin Room** (`/operator`, `/operator/<id>`) juga tidak memiliki
   navbar. Halaman ini hanya bisa dibuka lewat link operator + token.
 - Superadmin diakses lewat URL langsung `/admin` atau `/superadmin`.
@@ -31,14 +32,15 @@ langsung diteruskan ke display dan form peserta melalui event `room:meta`.
 | --- | --- | --- | --- | --- |
 | Peserta | `/join` → `/room/<id>` | Tidak | Tidak | Tidak |
 | Display | `/display` → `/display/<id>` | Tidak | Tidak | Tidak |
+| Display Video | `/display-video/<id>` | Tidak | Tidak | Tidak |
 | Admin Room (operator) | `/operator` → `/operator/<id>?token=...` | **Ya** | **Ya** | Tidak |
 | Superadmin | `/admin` | Tidak | Tidak | **Ya** |
 | Admin watcher | preview di `/admin` | Tidak | Tidak | Read-only |
 
 ## Peserta
 
-1. Buka `/join` (bisa dari link yang dibagikan).
-2. Pilih room.
+1. Buka `/join`, link peserta, atau **scan QR** di display.
+2. Pilih room (jika lewat `/join`).
 3. Waiting room menampilkan status dan pertanyaan dari Superadmin.
 4. Setelah operator memulai, form jawaban aktif otomatis.
 5. Kirim satu kata/frasa; jawaban muncul di word cloud.
@@ -50,10 +52,29 @@ form diganti pesan penutup.
 
 1. Buka `/display` atau link display yang dibagikan.
 2. Pilih room.
-3. Display menampilkan pertanyaan, word cloud, dan statistik room.
+3. Saat `waiting`, tampil **QR besar di tengah** untuk bergabung, disertai
+   **link peserta sebagai teks** agar bisa dibuka langsung.
+4. Saat `live`, QR mengecil ke **kanan bawah**; link peserta tetap tampil;
+   word cloud dan statistik (Peserta, Jawaban) ikut tampil.
+5. Kiri atas menampilkan logo + nama gereja (`GKY Alam Sutera`), menggantikan
+   tulisan CloudWords.
 
-Display adalah permukaan pasif: tidak ada tombol start, end, atau rekam. Saat
-operator diminta memilih layar untuk direkam, pilih tab display ini.
+Display adalah permukaan pasif: tidak ada tombol start, end, atau rekam.
+
+## Display Video
+
+Display Video adalah permukaan **bersih untuk direkam**:
+
+- hanya logo + nama gereja di kiri atas, kartu pertanyaan, dan word cloud;
+- pertanyaan memakai kartu dengan label `Pertanyaan`, background gradien, dan
+  font **Plus Jakarta Sans**;
+- tanpa QR, statistik, status rekaman, atau tautan;
+- latar dan tema sama dengan Display;
+- diperbarui bersamaan dengan Display dari room yang sama.
+
+Operator membuka Display Video di tab terpisah dan memilih tab itu saat browser
+meminta izin share screen. URL: `/display-video/<roomId>` (alias
+`/displayVideo/<roomId>`).
 
 ## Admin Room (operator)
 
@@ -82,11 +103,13 @@ link, teks bantuan hanya menyuruh menghubungi Superadmin secara langsung.
 
 ### Kontrol sesi
 
-- **Mulai & rekam** — meminta izin screen share, merekam tab Display, lalu
-  mengaktifkan room.
+- **Mulai & rekam** — membuka popup **Display Video**, meminta izin screen
+  share, merekam tab Display Video, lalu mengaktifkan room.
 - **Akhiri sesi** — menghentikan room dan recording; file rekaman diunduh.
 - **Lanjutkan rekaman** — membuat segmen baru setelah share screen terputus.
 - **Reset jawaban** — hanya tersedia saat room `waiting`.
+- **Bunyi chime saat mulai** — toggle opsional (default aktif); chime dibuat
+  dengan Web Audio API dan disimpan di `localStorage`.
 
 Jika izin screen share dibatalkan, room tetap `waiting` dan peserta belum bisa
 menjawab.

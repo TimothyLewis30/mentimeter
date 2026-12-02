@@ -5,23 +5,26 @@
   const UI = window.UI;
   const roomId = UI.roomIdFromPath();
   const canvas = document.getElementById('wordCloudCanvas');
-  const emptyState = document.getElementById('emptyState');
+  const waitingQrPanel = document.getElementById('waitingQrPanel');
+  const waitingQr = document.getElementById('waitingQr');
+  const liveEmptyState = document.getElementById('liveEmptyState');
+  const liveEmptyTitle = document.getElementById('liveEmptyTitle');
+  const liveEmptyText = document.getElementById('liveEmptyText');
   const closedBanner = document.getElementById('closedBanner');
   const overlayTitle = document.getElementById('overlayTitle');
   const overlayText = document.getElementById('overlayText');
   const questionEl = document.getElementById('questionText');
-  const displayKicker = document.getElementById('displayKicker');
   const livePill = document.getElementById('livePill');
   const liveLabel = document.getElementById('liveLabel');
-  const recPill = document.getElementById('recPill');
-  const recLabel = document.getElementById('recLabel');
-  const joinLink = document.getElementById('joinLink');
-  const footerUrl = document.getElementById('footerUrl');
-  const displayUrl = document.getElementById('displayUrl');
   const displayRoomName = document.getElementById('displayRoomName');
   const statParticipants = document.getElementById('statParticipants');
   const statAnswers = document.getElementById('statAnswers');
-  const statUnique = document.getElementById('statUnique');
+  const liveQrPanel = document.getElementById('liveQrPanel');
+  const liveQr = document.getElementById('liveQr');
+  const displayLogo = document.getElementById('displayLogo');
+  const displayChurchName = document.getElementById('displayChurchName');
+  const waitingLink = document.getElementById('waitingLink');
+  const liveLink = document.getElementById('liveLink');
 
   if (!roomId) {
     window.location.replace('/');
@@ -32,11 +35,45 @@
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const participantUrl = `${window.location.origin}/room/${encodeURIComponent(roomId)}`;
-  const hostLabel = window.location.host || 'localhost:3000';
-  if (joinLink) joinLink.textContent = participantUrl.replace(/^https?:\/\//, '');
-  if (footerUrl) footerUrl.textContent = participantUrl.replace(/^https?:\/\//, '');
-  if (displayUrl) displayUrl.textContent = hostLabel;
+  const qrSrc = `/api/rooms/${encodeURIComponent(roomId)}/qr.svg`;
+  if (waitingQr) waitingQr.src = qrSrc;
+  if (liveQr) liveQr.src = qrSrc;
+
+  function setJoinUrl(url) {
+    if (!url) return;
+    if (waitingLink) {
+      waitingLink.href = url;
+      waitingLink.textContent = url;
+    }
+    if (liveLink) {
+      liveLink.href = url;
+      liveLink.textContent = url.replace(/^https?:\/\//, '');
+    }
+  }
+
+  function applyBranding(branding) {
+    if (!branding) return;
+    if (branding.churchName && displayChurchName) {
+      displayChurchName.textContent = branding.churchName;
+    }
+    if (branding.logoUrl && displayLogo) {
+      displayLogo.src = branding.logoUrl;
+      displayLogo.alt = `Logo ${branding.churchName || 'gereja'}`;
+    }
+  }
+
+  if (displayLogo) {
+    displayLogo.addEventListener('error', () => {
+      displayLogo.hidden = true;
+    });
+  }
+
+  setJoinUrl(UI.roomLinks({ id: roomId }).participant);
+
+  fetch('/api/branding', { headers: { Accept: 'application/json' } })
+    .then((response) => (response.ok ? response.json() : null))
+    .then(applyBranding)
+    .catch(() => {});
 
   let renderer = null;
   let status = 'waiting';
@@ -46,8 +83,9 @@
     renderer = new window.WordCloudRenderer(canvas, {
       maxWords: 150,
       maxFontCap: 200,
-      padding: 6,
-      duration: prefersReducedMotion ? 0 : 900,
+      padding: 12,
+      // Tanpa animasi posisi: kata tidak pernah melintas di atas kata lain.
+      duration: 0,
     });
   } catch (err) {
     console.error('[display] Gagal membuat word cloud:', err);
@@ -71,23 +109,6 @@
   function setLivePill(state, label) {
     if (livePill) livePill.dataset.state = state;
     if (liveLabel) liveLabel.textContent = label;
-  }
-
-  function setRec(recording) {
-    if (!recPill) return;
-    const value = recording && recording.status;
-    if (value === 'recording') {
-      recPill.hidden = false;
-      recPill.dataset.state = 'recording';
-      recLabel.textContent = 'REC';
-    } else if (value === 'interrupted' || value === 'unknown') {
-      recPill.hidden = false;
-      recPill.dataset.state = 'interrupted';
-      recLabel.textContent = 'REC terputus';
-    } else {
-      recPill.hidden = true;
-      recPill.dataset.state = 'idle';
-    }
   }
 
   function setCounter(element, value) {
@@ -118,13 +139,19 @@
     if (!stats) return;
     setCounter(statParticipants, stats.participants);
     setCounter(statAnswers, stats.totalAnswers);
-    setCounter(statUnique, stats.uniqueWords);
   }
 
-  function overlay(title, text, visible) {
-    overlayTitle.textContent = title;
-    overlayText.textContent = text;
-    emptyState.classList.toggle('is-hidden', !visible);
+  function setWaitingPanel(visible) {
+    if (waitingQrPanel) waitingQrPanel.hidden = !visible;
+  }
+
+  function setLiveEmpty(visible, title, text) {
+    if (!liveEmptyState) return;
+    liveEmptyState.hidden = !visible;
+    if (visible) {
+      if (liveEmptyTitle && title) liveEmptyTitle.textContent = title;
+      if (liveEmptyText && text) liveEmptyText.textContent = text;
+    }
   }
 
   function applyStatus(nextStatus) {
@@ -133,24 +160,32 @@
 
     if (status === 'waiting') {
       setLivePill('online', 'Menunggu');
-      displayKicker.textContent = 'Bersiap';
-      overlay(
-        'Menunggu operator memulai',
-        'Bagikan link peserta di bawah. Word cloud akan muncul otomatis saat sesi dimulai.',
-        true
-      );
+      setWaitingPanel(true);
+      setLiveEmpty(false);
+      if (liveQrPanel) liveQrPanel.hidden = true;
+      if (overlayTitle) overlayTitle.textContent = 'Menunggu operator memulai';
+      if (overlayText) {
+        overlayText.textContent =
+          'Scan QR di atas atau buka link peserta untuk masuk ke waiting room.';
+      }
     } else if (status === 'live') {
       setLivePill('online', 'Live');
-      displayKicker.textContent = 'Kata-kata dari peserta';
-      overlay(
+      setWaitingPanel(false);
+      if (liveQrPanel) liveQrPanel.hidden = false;
+      setLiveEmpty(
+        !hasWords,
         'Menunggu jawaban pertama',
-        'Bagikan link peserta di bawah. Setiap jawaban langsung membentuk word cloud ini.',
-        !hasWords
+        'Scan QR di kanan bawah atau buka link peserta untuk bergabung dan mengirim jawaban.'
       );
     } else {
       setLivePill('offline', 'Selesai');
-      displayKicker.textContent = 'Word cloud final';
-      overlay('Sesi berakhir', 'Terima kasih kepada semua peserta.', !hasWords);
+      setWaitingPanel(false);
+      if (liveQrPanel) liveQrPanel.hidden = true;
+      setLiveEmpty(
+        !hasWords,
+        'Sesi berakhir',
+        'Terima kasih kepada semua peserta.'
+      );
     }
   }
 
@@ -158,10 +193,15 @@
     const list = Array.isArray(words) ? words : [];
     hasWords = list.length > 0;
     if (renderer) renderer.setData(list);
+
     if (status === 'live') {
-      overlay('Menunggu jawaban pertama', '', !hasWords);
+      setLiveEmpty(
+        !hasWords,
+        'Menunggu jawaban pertama',
+        'Scan QR di kanan bawah atau buka link peserta untuk bergabung dan mengirim jawaban.'
+      );
     } else if (status === 'ended') {
-      overlay('Sesi berakhir', 'Terima kasih kepada semua peserta.', !hasWords);
+      setLiveEmpty(!hasWords, 'Sesi berakhir', 'Terima kasih kepada semua peserta.');
     }
   }
 
@@ -175,18 +215,17 @@
   socket.on('room:init', (payload) => {
     if (!payload || !payload.room) return;
     setQuestion(payload.room.question);
+    setJoinUrl(payload.joinUrl);
     displayRoomName.textContent = payload.room.name || 'Room';
     document.title = `${payload.room.name || 'Room'} — Live Word Cloud`;
     applyStatus(payload.room.status);
     applyWords(payload.words);
     updateStats(payload.stats);
-    setRec(payload.recording);
   });
 
   socket.on('room:status', (payload) => {
     if (!payload) return;
     applyStatus(payload.status);
-    setRec(payload.recording);
   });
 
   socket.on('room:meta', (payload) => {
@@ -200,13 +239,13 @@
 
   socket.on('update-wordcloud', applyWords);
   socket.on('stats:update', updateStats);
-  socket.on('recording:update', setRec);
   socket.on('room:deleted', () => {
     setLivePill('offline', 'Room dihapus');
-    overlay('Room telah dihapus', 'Admin menutup room ini.', true);
+    setWaitingPanel(false);
+    if (liveQrPanel) liveQrPanel.hidden = true;
+    setLiveEmpty(true, 'Room telah dihapus', 'Admin menutup room ini.');
     socket.disconnect();
   });
 
   applyStatus('waiting');
-  overlay('Menunggu operator memulai', 'Bagikan link peserta di bawah.', true);
 })();

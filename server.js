@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * GKY Alam Sutera Multi-Room
+ * CloudWords Multi-Room
  * ---------------------
  * Express + Socket.IO server untuk banyak room word cloud.
  *
@@ -13,6 +13,7 @@
 const path = require('path');
 const http = require('http');
 const express = require('express');
+const QRCode = require('qrcode');
 const { Server } = require('socket.io');
 
 const { createConfig } = require('./lib/config');
@@ -54,7 +55,7 @@ function errorResponse(error) {
   return { ok: false, code: 'ERROR', message: 'Terjadi kesalahan di server.' };
 }
 
-function createGKY Alam SuteraServer(overrides = {}) {
+function createCloudWordsServer(overrides = {}) {
   const config = createConfig(overrides);
   const repository = new JsonRoomRepository(config.dataDir);
   const registry = new RoomRegistry({ repository, config });
@@ -157,13 +158,15 @@ function createGKY Alam SuteraServer(overrides = {}) {
 
   function buildInitPayload(room, role, socket) {
     const isFull = role !== 'audience';
+    const base = publicBaseUrlFromSocket(socket);
     return {
       room: roomView(room),
-      words: registry.formatWords(room, isFull ? config.maxGKY Alam Sutera : 5),
+      words: registry.formatWords(room, isFull ? config.maxCloudWords : 5),
       stats: buildStats(room),
       recent: role === 'operator' || role === 'admin' ? room.recent : [],
       recording: isFull ? { ...room.recording } : null,
       isController: role === 'operator' ? room.operatorSocketId === socket.id : undefined,
+      joinUrl: base ? `${base}/room/${encodeURIComponent(room.id)}` : '',
       serverTime: Date.now(),
       broadcastInterval: config.broadcastInterval,
     };
@@ -198,7 +201,7 @@ function createGKY Alam SuteraServer(overrides = {}) {
         continue;
       }
 
-      const words = registry.formatWords(room, config.maxGKY Alam Sutera);
+      const words = registry.formatWords(room, config.maxCloudWords);
       const cache = cacheFor(roomId);
       const wordsJSON = JSON.stringify(words);
       if (cache.words !== wordsJSON) {
@@ -367,7 +370,7 @@ function createGKY Alam SuteraServer(overrides = {}) {
   function sendNotFound(res, message) {
     res.status(404).type('html').send(`<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Room tidak ditemukan — GKY Alam Sutera</title>
+<title>Room tidak ditemukan — CloudWords</title>
 <link rel="stylesheet" href="/css/style.css"></head>
 <body class="audience-page"><main class="audience-main"><section class="audience-card">
 <p class="eyebrow">404</p><h1 class="question">${message}</h1>
@@ -376,7 +379,33 @@ function createGKY Alam SuteraServer(overrides = {}) {
 </section></main></body></html>`);
   }
 
+  function publicBaseUrl(req) {
+    if (config.publicUrl) return config.publicUrl.replace(/\/+$/, '');
+    return `${req.protocol}://${req.get('host')}`;
+  }
+
+  function publicBaseUrlFromSocket(socket) {
+    if (config.publicUrl) return config.publicUrl.replace(/\/+$/, '');
+    const handshake = (socket && socket.handshake) || {};
+    const headers = handshake.headers || {};
+    const forwardedProto = String(headers['x-forwarded-proto'] || '')
+      .split(',')[0]
+      .trim();
+    const proto = forwardedProto || (handshake.secure ? 'https' : 'http');
+    const host = String(headers['x-forwarded-host'] || headers.host || '')
+      .split(',')[0]
+      .trim();
+    return host ? `${proto}://${host}` : '';
+  }
+
   app.get('/', (_req, res) => sendPage(res, 'index.html'));
+
+  app.get('/api/branding', (_req, res) => {
+    res.json({
+      churchName: config.churchName,
+      logoUrl: config.churchLogo,
+    });
+  });
 
   app.get('/api/rooms', (_req, res) => {
     const rooms = registry.publicList()
@@ -395,6 +424,32 @@ function createGKY Alam SuteraServer(overrides = {}) {
       });
 
     res.json({ rooms });
+  });
+
+  app.get('/api/rooms/:roomId/qr.svg', async (req, res) => {
+    const room = registry.get(req.params.roomId);
+    if (!room) {
+      return res.status(404).type('text').send('Room tidak ditemukan.');
+    }
+
+    const target = `${publicBaseUrl(req)}/room/${encodeURIComponent(room.id)}`;
+    try {
+      const svg = await QRCode.toString(target, {
+        type: 'svg',
+        errorCorrectionLevel: 'M',
+        margin: 1,
+        width: 512,
+        color: { dark: '#0b0716', light: '#ffffff' },
+      });
+      res
+        .status(200)
+        .type('image/svg+xml')
+        .set('Cache-Control', 'no-store')
+        .send(svg);
+    } catch (err) {
+      console.error('[qr] Gagal membuat QR:', err);
+      res.status(500).type('text').send('Gagal membuat QR.');
+    }
   });
 
   app.post('/api/admin/login', (req, res) => {
@@ -453,6 +508,17 @@ function createGKY Alam SuteraServer(overrides = {}) {
       return sendNotFound(res, 'Room tidak ditemukan.');
     }
     sendPage(res, 'display.html');
+  });
+
+  app.get(['/display-video', '/displayVideo'], (_req, res) => res.redirect('/display'));
+
+  app.get(['/display-video/:roomId', '/displayVideo/:roomId'], (req, res) => {
+    if (!registry.get(req.params.roomId)) {
+      return sendNotFound(res, 'Room tidak ditemukan.');
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    sendPage(res, 'display-video.html');
   });
 
   app.get('/operator/:roomId', (req, res) => {
@@ -848,13 +914,13 @@ function createGKY Alam SuteraServer(overrides = {}) {
 }
 
 if (require.main === module) {
-  const instance = createGKY Alam SuteraServer();
+  const instance = createCloudWordsServer();
   instance
     .start()
     .then(() => {
       const port = instance.config.port;
       console.log('');
-      console.log('  ☁  GKY Alam Sutera — Multi-Room Word Cloud');
+      console.log('  ☁  CloudWords — Multi-Room Word Cloud');
       console.log(`  ➜  Lobby        : http://localhost:${port}/`);
       console.log(`  ➜  Super admin  : http://localhost:${port}/admin`);
       console.log(`  ➜  Health       : http://localhost:${port}/health`);
@@ -882,4 +948,4 @@ if (require.main === module) {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-module.exports = { createGKY Alam SuteraServer };
+module.exports = { createCloudWordsServer };

@@ -2,7 +2,7 @@
 
 ## Gambaran sistem
 
-GKY Alam Sutera adalah aplikasi Node.js satu proses dengan tiga lapisan:
+CloudWords adalah aplikasi Node.js satu proses dengan tiga lapisan:
 
 ```text
 Browser (peserta / display / operator / superadmin)
@@ -134,9 +134,21 @@ menjadi `interrupted`, dan operator dapat memulai segmen baru dengan
 - Layout memakai `d3-cloud` yang di-vendor di `public/vendor/`.
 - `wordcloud-center.js` menjamin kata dengan frekuensi tertinggi berada tepat
   di titik tengah kanvas setelah layout selesai.
+- `wordcloud-balance.js` membagi kata lain seimbang di kiri dan kanan kata
+  utama. Untuk jumlah ganjil, satu kata terkecil diletakkan di sumbu vertikal.
+- `wordcloud-overlap.js` membuang kata yang kotaknya bertabrakan sebagai jaring
+  pengaman terakhir.
 - Jika hasil layout keluar dari kanvas, seluruh cloud diperkecil secara
   seragam; posisi relatif tidak berubah.
 - Urutan tie-break menggunakan alfabet, sehingga hasil deterministik.
+
+## Pertanyaan
+
+- Teks pertanyaan berasal dari room (dibuat/diubah Superadmin).
+- Display dan Display Video merender pertanyaan di dalam kartu dengan label
+  `Pertanyaan`, background gradien, border, dan shadow.
+- Font pertanyaan memakai **Plus Jakarta Sans**, di-vendor lokal di
+  `public/fonts/` agar tetap tampil saat offline.
 
 ## Persistence
 

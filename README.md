@@ -1,4 +1,4 @@
-# GKY Alam Sutera — Multi-Room Real-time Word Cloud
+# CloudWords — Multi-Room Real-time Word Cloud
 
 Aplikasi word cloud **real-time multi-room** bergaya Mentimeter, dibangun dengan
 **Node.js + Express + Socket.IO** dan **HTML/CSS/JS native**. Beberapa room dapat
@@ -13,8 +13,9 @@ operator, dan rekaman layarnya sendiri.
 | --- | --- | --- |
 | **Super admin** | Satu perangkat | Login di `/admin`, membuat/mengelola room, membagikan link peserta, display, dan operator + token. |
 | **Operator room** | Satu perangkat per room | Satu-satunya yang boleh memulai, merekam, dan mengakhiri room. |
-| **Peserta** | Banyak perangkat | Masuk waiting room, lalu mengirim jawaban setelah operator memulai. |
-| **Display** | Satu layar per room | Menampilkan word cloud, pertanyaan, dan statistik room. Tidak bisa merekam. |
+| **Peserta** | Banyak perangkat | Scan QR / buka link, masuk waiting room, lalu mengirim jawaban setelah operator memulai. |
+| **Display** | Satu layar per room | Menampilkan QR + link peserta, word cloud, pertanyaan, dan statistik room. Tidak bisa merekam. |
+| **Display Video** | Satu tab per room | Tampilan bersih untuk direkam: logo + nama gereja, kartu pertanyaan, dan word cloud. Tanpa QR/statistik. |
 
 Admin pusat **tidak** bisa start/end room. Start/end hanya lewat link operator
 yang memuat token rahasia per room.
@@ -41,12 +42,35 @@ yang memuat token rahasia per room.
 
 ### Waiting room & lifecycle
 - Room baru berstatus `waiting`; peserta belum bisa mengirim jawaban.
-- Operator menekan **Mulai & rekam** → izin screen share diminta → room menjadi `live`
-  hanya setelah rekaman benar-benar berjalan.
+- Operator menekan **Mulai & rekam** → popup **Display Video** dibuka → izin
+  screen share diminta → room menjadi `live` hanya setelah rekaman benar-benar
+  berjalan.
 - Jika izin screen share dibatalkan, room tetap `waiting`.
 - **Akhiri sesi** menghentikan room dan rekaman. Room `ended` bersifat terminal.
 - `reset-data` hanya boleh saat room `waiting`.
 - Recording terputus tidak mengakhiri room; operator bisa memulai **segmen baru**.
+- Opsional: chime singkat (Web Audio, tanpa file audio) diputar saat room live.
+  Bisa dimatikan lewat toggle operator.
+
+### QR untuk peserta
+- Display menampilkan **QR besar di tengah** saat room `waiting`.
+- Saat room `live`, QR mengecil ke **pojok kanan bawah** agar word cloud tetap
+  lapang.
+- **Link peserta tetap ditampilkan sebagai teks** di samping/bawah QR, sehingga
+  peserta bisa memakai link langsung tanpa harus scan.
+- QR dibuat server-side (`qrcode`) dan mengarah ke `/room/<roomId>`.
+- Base URL QR mengikuti `PUBLIC_URL` bila di-set; jika tidak, memakai origin
+  request. Set `PUBLIC_URL` agar QR dan link benar saat diakses dari HP lewat
+  LAN/domain.
+- Kiri atas Display menampilkan **logo + nama gereja** (default
+  `GKY Alam Sutera`), bukan lagi tulisan CloudWords.
+
+### Kartu pertanyaan
+- Pertanyaan ditampilkan dalam **kartu** dengan label `Pertanyaan`, font
+  **Plus Jakarta Sans** (di-vendor lokal di `public/fonts/`), background gradien,
+  border, dan shadow agar jelas bahwa itu adalah pertanyaan.
+- Tampilan yang sama dipakai di Display dan Display Video.
+- Teks pertanyaan berasal dari Superadmin; operator tidak bisa mengubahnya.
 
 ### Word cloud
 - Normalisasi jawaban: Unicode-aware, lowercase, tanda baca dirapikan, spasi
@@ -57,14 +81,27 @@ yang memuat token rahasia per room.
   - saat hanya ada satu kata;
   - saat frekuensi teratas berdekatan (mis. 5, 4, 4);
   - saat hasil layout d3-cloud harus digeser atau diperkecil seragam.
+- **Kata lain dibagi seimbang di kiri dan kanan** kata utama
+  (`wordcloud-balance.js`). Jika jumlahnya ganjil, satu kata terkecil diletakkan
+  di sumbu vertikal, sehingga jumlah kata di kiri dan kanan selalu sama.
+- **Tidak ada kata yang saling menimpa**: layout memakai padding, tanpa animasi
+  posisi, dan validator tabrakan (`wordcloud-overlap.js`) sebagai jaring pengaman.
 - Animasi halus, warna stabil per kata, layout responsif.
 
 ### Screen recording per room
 - Memakai `getDisplayMedia` + `MediaRecorder` di perangkat operator.
-- Operator memilih tab **Display** saat diminta.
-- File otomatis diunduh ke perangkat operator (`.webm`, atau `.mp4` bila didukung).
-- Tidak ada upload rekaman ke server.
-- Nama file memuat nama room dan nomor segmen.
+- Operator memilih tab **Display Video** saat diminta (bukan tab operator).
+- Format **MP4** diprioritaskan (Chrome/Edge/Safari terbaru). Jika browser tidak
+  mendukung MP4, file disimpan `.webm` dan operator mendapat peringatan.
+- File otomatis diunduh ke perangkat operator; tidak ada upload rekaman ke server.
+- Nama file memuat nama room dan nomor segmen (`displayvideo-<room>-partN`).
+
+### Branding
+- Nama gereja default **GKY Alam Sutera** dan logo di
+  `/branding/LOGO GKY ALSUT.png`.
+- Dipakai di **Display** dan **Display Video** (logo + nama di kiri atas).
+- Ganti file logo dan/atau ubah `CHURCH_NAME` / `CHURCH_LOGO` sesuai kebutuhan.
+- Branding diekspos lewat `GET /api/branding`.
 
 ### Super admin
 - Login dengan password dari file kredensial.
@@ -106,10 +143,12 @@ mentimeter/
 │   ├── index.html               # Lobby (tanpa navbar admin)
 │   ├── picker.html             # Pemilih room untuk Display / Isi Jawaban
 │   ├── room.html                # Halaman peserta
-│   ├── display.html             # Layar word cloud
+│   ├── display.html             # Layar word cloud + QR
+│   ├── display-video.html       # Layar bersih untuk rekaman
 │   ├── operator.html            # Kontrol operator + recorder
 │   ├── operator-entry.html      # Entry link operator + token
 │   ├── admin.html               # Super admin (satu-satunya dengan navbar)
+│   ├── branding/                # Logo gereja (placeholder, bisa diganti)
 │   ├── css/style.css
 │   ├── js/
 │   │   ├── ui.js                # Helper UI bersama
@@ -119,11 +158,15 @@ mentimeter/
 │   │   ├── lobby.js
 │   │   ├── room.js
 │   │   ├── display.js
+│   │   ├── display-video.js
 │   │   ├── operator.js
 │   │   ├── admin.js
 │   │   ├── wordcloud.js         # Renderer canvas + animasi d3-cloud
 │   │   ├── wordcloud-center.js  # Jaminan kata teratas di tengah
-│   │   └── recorder.js          # ScreenRecorder
+│   │   ├── wordcloud-balance.js # Seimbangkan jumlah kata kiri/kanan
+│   │   ├── wordcloud-overlap.js # Validator kata tidak bertabrakan
+│   │   ├── recorder.js          # ScreenRecorder (MP4-first)
+│   │   └── start-cue.js         # Chime Web Audio saat mulai
 │   └── vendor/d3.layout.cloud.js
 ├── scripts/
 │   ├── copy-vendor.js
@@ -170,13 +213,16 @@ Buka `http://localhost:3000`.
 | --- | --- | --- |
 | Lobby | `/` | Daftar room waiting/live, tanpa navbar admin |
 | Pilih Display | `/display` | Memilih room untuk dibuka sebagai display |
-| Display | `/display/<roomId>` | Word cloud room |
+| Display | `/display/<roomId>` | Word cloud room + QR peserta |
+| Display Video | `/display-video/<roomId>` (alias `/displayVideo/<roomId>`) | Tampilan bersih untuk direkam |
 | Pilih Peserta | `/join` | Memilih room untuk mengirim jawaban |
 | Peserta | `/room/<roomId>` | Waiting room + form jawaban |
 | Admin Room entry | `/operator` | Menempel link operator + token |
 | Operator | `/operator/<roomId>?token=<token>` | Start/end + recording |
 | Super admin | `/admin` atau `/superadmin` | Kelola semua room, satu-satunya halaman dengan navbar |
 | API room | `/api/rooms` | Daftar room publik (tanpa token) |
+| API branding | `/api/branding` | Nama gereja + URL logo |
+| QR peserta | `/api/rooms/<roomId>/qr.svg` | QR SVG menuju `/room/<roomId>` |
 | Login admin | `POST /api/admin/login` | Mendapat token admin |
 | Health | `/health` | Status server & jumlah room |
 
@@ -188,11 +234,14 @@ Buka `http://localhost:3000`.
    (default development: `admin`).
 2. Klik **+ Buat room**, isi nama dan pertanyaan.
 3. Salin **link operator + token** dari kartu room dan kirim ke operator room.
-4. Bagikan link peserta dan buka link display di layar room.
+4. Bagikan link peserta (atau tampilkan QR di display) dan buka link display di
+   layar room. Buka juga **Display Video** di tab terpisah untuk direkam.
 5. Di perangkat operator, buka link operator, klik **Mulai & rekam**, lalu pilih
-   tab **Display** saat browser meminta izin.
-6. Peserta mengirim jawaban; word cloud dan statistik berubah real-time.
-7. Klik **Akhiri sesi** di perangkat operator. Rekaman berhenti dan file terunduh.
+   tab **Display Video** saat browser meminta izin.
+6. Peserta mengirim jawaban; word cloud dan statistik berubah real-time di display
+   dan Display Video.
+7. Klik **Akhiri sesi** di perangkat operator. Rekaman berhenti dan file `.mp4`
+   terunduh (fallback `.webm` bila browser tidak mendukung MP4).
 
 ---
 
@@ -228,7 +277,7 @@ Environment tidak menimpa isi file. Jika ingin mengganti permanen, edit file JSO
 Lokasi file bisa dipindah dengan `CREDENTIALS_FILE`:
 
 ```bash
-CREDENTIALS_FILE=/etc/GKY Alam Sutera/credentials.json npm start
+CREDENTIALS_FILE=/etc/cloudwords/credentials.json npm start
 ```
 
 Token operator juga kredensial. Token tersebut disimpan di `data/rooms.json`
@@ -277,11 +326,14 @@ dianggap bocor. Regenerate token operator dari `/admin` bila perlu.
 | `SESSION_SECRET` | dari file / acak | Override secret token admin |
 | `BROADCAST_INTERVAL` | `500` | Interval broadcast word cloud (ms, min. 100) |
 | `CORS_ORIGIN` | `*` | Origin Socket.IO yang diizinkan |
+| `PUBLIC_URL` | origin request | Base URL absolut untuk QR peserta, mis. `https://cloud.example.com` |
+| `CHURCH_NAME` | `GKY Alam Sutera` | Nama gereja di Display dan Display Video |
+| `CHURCH_LOGO` | `/branding/LOGO GKY ALSUT.png` | Path/URL logo di Display dan Display Video |
 
 Contoh:
 
 ```bash
-PORT=8080 BROADCAST_INTERVAL=750 npm start
+PORT=8080 BROADCAST_INTERVAL=750 PUBLIC_URL=https://cloud.example.com npm start
 ```
 
 ---
@@ -363,7 +415,12 @@ Handshake auth: `{ token }` (token dari `POST /api/admin/login`).
 ## Screen recording
 
 - Berjalan di secure context: `https://` atau `http://localhost`.
-- Operator memilih **tab Display** saat browser meminta izin.
+- Operator memilih **tab Display Video** saat browser meminta izin.
+- Mulai akan membuka popup **Display Video** bernama, lalu menunggu sebentar
+  sebelum dialog share screen muncul. Jika popup diblokir, buka manual lewat
+  tombol **Buka Display Video**.
+- Format **MP4** diprioritaskan. Chrome/Edge/Safari terbaru merekam `.mp4`;
+  browser tanpa dukungan MP4 memakai `.webm` dan menampilkan peringatan.
 - Start hanya sah bila `recording.active === true`; server menolak start tanpa rekaman.
 - Bila izin dibatalkan, room tetap `waiting`.
 - Bila share screen dihentikan di tengah sesi:
@@ -372,6 +429,9 @@ Handshake auth: `{ token }` (token dari `POST /api/admin/login`).
   - klik **Lanjutkan rekaman** untuk membuat segmen/file baru.
 - **Akhiri sesi** menghentikan recording dan mengunduh file.
 - Recording berjalan di perangkat operator; display tidak merekam.
+- Chime mulai memakai Web Audio API (tanpa file audio). Browser mengizinkan
+  audio setelah klik Start; toggle di halaman operator tersimpan di
+  `localStorage`.
 
 Jika tombol rekam tidak aktif, pastikan browser mendukung
 `navigator.mediaDevices.getDisplayMedia` dan `MediaRecorder` (Chrome/Edge/Firefox
@@ -394,11 +454,16 @@ Test memakai `node:test` dan mencakup:
 - isolasi dua room live;
 - takeover operator dan admin watcher read-only;
 - jaminan kata teratas di tengah (satu kata, seri, scaling);
+- pembagian kata seimbang kiri/kanan kata utama;
+- validator kata tidak bertabrakan;
+- pemilihan MIME recording (MP4 diprioritaskan, fallback WebM);
 - nama file rekaman per room/segmen;
 - input Mandarin/Unicode (mis. `你好`, `团队合作`);
+- route branding, QR, dan Display Video;
+- kartu pertanyaan (label, font Plus Jakarta Sans, background) di Display dan Display Video;
 - navbar hanya dirender di halaman Superadmin.
 
-Saat ini: **51 test lulus**.
+Saat ini: **73 test lulus**.
 
 ---
 
@@ -490,6 +555,10 @@ Room ID dan token operator bisa disalin dari kartu room di `/admin`.
 | Port 3000 dipakai proses lain | `PORT=3001 npm start`. |
 | Recording tidak didukung | Gunakan Chrome/Edge/Firefox terbaru via `localhost` atau HTTPS. |
 | Rekaman terputus | Room tetap live; klik **Lanjutkan rekaman** untuk segmen baru. |
+| QR mengarah ke localhost | Set `PUBLIC_URL` ke alamat LAN/domain yang bisa diakses HP, lalu restart. |
+| Logo tidak tampil | Pastikan file ada di `public/branding/LOGO GKY ALSUT.png` atau ubah `CHURCH_LOGO`. |
+| Rekaman tersimpan `.webm` | Browser tidak mendukung MP4. Gunakan Chrome/Edge/Safari terbaru untuk `.mp4`. |
+| Popup Display Video diblokir | Izinkan popup untuk situs ini, atau buka lewat tombol **Buka Display Video** sebelum mulai. |
 | Data lama muncul setelah restart | Room waiting/ended dipulihkan; hapus file di `data/` jika memang ingin bersih. |
 | Load test banyak ditolak | Pastikan room live dan `--interval` minimal 750 ms. |
 

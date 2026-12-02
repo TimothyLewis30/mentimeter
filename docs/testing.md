@@ -16,9 +16,11 @@ Perintah menjalankan seluruh `test/*.test.js` dengan `node:test`.
 | `test/rooms.test.js` | Lifecycle waiting/live/ended, reset, resume recording, restart, delete, normalisasi Mandarin |
 | `test/server.test.js` | Login admin, `/api/rooms` tanpa token, isolasi dua room, takeover operator, admin watcher, route halaman, navbar hanya Superadmin, jawaban Mandarin |
 | `test/wordcloud-center.test.js` | Kata teratas tepat di tengah, tie-break, scaling |
+| `test/wordcloud-balance.test.js` | Pembagian kata kiri/kanan seimbang, kata sumbu untuk jumlah ganjil, tanpa overlap |
+| `test/wordcloud-overlap.test.js` | Validator tabrakan kata |
 | `test/recorder.test.js` | Nama file rekaman per room/segmen |
 
-Hasil terakhir: **51 test lulus, 0 gagal**.
+Hasil terakhir: **73 test lulus, 0 gagal**.
 
 Menjalankan satu file:
 
@@ -115,8 +117,20 @@ npm start
 - [ ] Satu kata berada tepat di tengah.
 - [ ] Kata dengan frekuensi tertinggi berada tepat di tengah.
 - [ ] Frekuensi berdekatan (mis. 5, 4, 4) tetap menempatkan pemenang di tengah.
+- [ ] Jumlah kata di kiri dan kanan kata utama sama (untuk jumlah ganjil, satu
+      kata berada di sumbu vertikal).
+- [ ] Tidak ada kata yang saling menimpa.
 - [ ] Cloud mengecil seragam jika keluar kanvas.
 - [ ] Jawaban Mandarin diterima dan tampil, mis. `你好` dan `团队合作`.
+
+### Pertanyaan dan branding
+
+- [ ] Display dan Display Video menampilkan kartu pertanyaan dengan label
+      `Pertanyaan`.
+- [ ] Font pertanyaan tampil sebagai Plus Jakarta Sans (bukan font sistem biasa).
+- [ ] Kiri atas menampilkan logo + `GKY Alam Sutera`.
+- [ ] Display `waiting` menampilkan QR besar + link peserta sebagai teks.
+- [ ] Display `live` menampilkan QR kecil + link di kanan bawah.
 
 ### Keamanan data
 

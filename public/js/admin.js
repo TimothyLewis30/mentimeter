@@ -3,8 +3,9 @@
 /** Super admin: login, kelola room, bagi link, dan preview read-only. */
 (function () {
   const UI = window.UI;
-  const TOKEN_KEY = 'GKY Alam Sutera:admin-token';
-  const DEFAULT_QUESTION = 'Apa satu kata yang menggambarkan harimu?';
+  const TOKEN_KEY = 'cloudwords:admin-token';
+  const DEFAULT_QUESTION =
+    'Sebutkan satu kata mengenai perjalanan iman selama minggu advent tahun ini';
 
   const loginView = document.getElementById('loginView');
   const dashboardView = document.getElementById('dashboardView');
@@ -239,6 +240,7 @@
     const linkRows = [
       ['Peserta', links.participant, 'Link peserta disalin.'],
       ['Display', links.display, 'Link display disalin.'],
+      ['Display Video', links.displayVideo, 'Link Display Video disalin.'],
       ['Operator', links.operator, 'Link operator + token disalin. Jangan bagikan sembarangan.'],
     ];
     for (const [label, value, message] of linkRows) {
@@ -263,6 +265,12 @@
     displayLink.target = '_blank';
     displayLink.rel = 'noopener';
     actions.appendChild(displayLink);
+
+    const displayVideoLink = UI.createElement('a', 'btn btn-ghost btn-small', 'Display Video ↗');
+    displayVideoLink.href = links.displayVideo;
+    displayVideoLink.target = '_blank';
+    displayVideoLink.rel = 'noopener';
+    actions.appendChild(displayVideoLink);
 
     const operatorLink = UI.createElement('a', 'btn btn-ghost btn-small', 'Admin Room ↗');
     operatorLink.href = links.operator;

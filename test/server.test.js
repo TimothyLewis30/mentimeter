@@ -7,11 +7,11 @@ const os = require('os');
 const path = require('path');
 const { io } = require('socket.io-client');
 
-const { createGKY Alam SuteraServer } = require('../server');
+const { createCloudWordsServer } = require('../server');
 
 async function startServer() {
-  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'GKY Alam Sutera-server-'));
-  const instance = createGKY Alam SuteraServer({
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cloudwords-server-'));
+  const instance = createCloudWordsServer({
     dataDir,
     adminPassword: 'admin-test',
     sessionSecret: 'session-test-secret',
@@ -426,6 +426,55 @@ test('role pages are served and only superadmin renders the site nav', async () 
     const roomRedirect = await fetch(`${ctx.url}/room`, { redirect: 'manual' });
     assert.equal(roomRedirect.status, 302);
     assert.equal(roomRedirect.headers.get('location'), '/join');
+  } finally {
+    await ctx.cleanup();
+  }
+});
+
+test('display-video, branding, and QR routes are served', async () => {
+  const ctx = await startServer();
+  try {
+    const token = (await login(ctx.url)).body.token;
+    const admin = await connectSocket(ctx.url, '/admin', { token });
+    const created = await ack(admin, 'admin:create-room', { name: 'Video', question: 'Apa?' });
+    admin.close();
+
+    const video = await fetch(`${ctx.url}/display-video/${created.room.id}`);
+    assert.equal(video.status, 200);
+    const videoHtml = await video.text();
+    assert.match(videoHtml, /id="churchLogo"/);
+    assert.match(videoHtml, /id="wordCloudCanvas"/);
+    assert.doesNotMatch(videoHtml, /data-site-nav/);
+    assert.doesNotMatch(videoHtml, /\/api\/rooms\/[^/]+\/qr\.svg/);
+
+    const alias = await fetch(`${ctx.url}/displayVideo/${created.room.id}`);
+    assert.equal(alias.status, 200);
+
+    const redirect = await fetch(`${ctx.url}/display-video`, { redirect: 'manual' });
+    assert.equal(redirect.status, 302);
+    assert.equal(redirect.headers.get('location'), '/display');
+
+    const branding = await fetch(`${ctx.url}/api/branding`);
+    assert.equal(branding.status, 200);
+    const brandingBody = await branding.json();
+    assert.equal(brandingBody.churchName, 'GKY Alam Sutera');
+    assert.match(brandingBody.logoUrl, /LOGO GKY ALSUT\.png$/);
+
+    const display = await connectSocket(ctx.url, '/room', {
+      roomId: created.room.id,
+      role: 'display',
+    });
+    const init = await waitFor(display, 'room:init');
+    assert.match(init.joinUrl, new RegExp(`/room/${created.room.id}$`));
+    display.close();
+
+    const qr = await fetch(`${ctx.url}/api/rooms/${created.room.id}/qr.svg`);
+    assert.equal(qr.status, 200);
+    assert.match(qr.headers.get('content-type') || '', /image\/svg\+xml/);
+    assert.match(await qr.text(), /<svg/);
+
+    const missing = await fetch(`${ctx.url}/api/rooms/r_missing/qr.svg`);
+    assert.equal(missing.status, 404);
   } finally {
     await ctx.cleanup();
   }

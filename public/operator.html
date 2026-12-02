@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Dashboard operator room GKY Alam Sutera.">
+  <meta name="description" content="Dashboard operator room CloudWords.">
   <meta name="theme-color" content="#07030f">
-  <title>Operator Room — GKY Alam Sutera</title>
+  <title>Operator Room — CloudWords</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
 </head>
@@ -17,14 +17,14 @@
 
   <div class="admin-shell">
     <header class="admin-header">
-      <a class="brand" href="/" aria-label="GKY Alam Sutera beranda">
+      <a class="brand" href="/" aria-label="CloudWords beranda">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none">
             <path d="M7 18h10a4 4 0 0 0 .4-7.98A6 6 0 0 0 5.7 9.3 4.35 4.35 0 0 0 7 18Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
         <span class="brand-text">
-          GKY Alam Sutera
+          CloudWords
           <small>Operator room</small>
         </span>
       </a>
@@ -32,6 +32,7 @@
       <div class="admin-header__actions">
         <span class="auth-pill" id="authPill" data-state="pending">Memeriksa akses…</span>
         <a class="btn btn-ghost" id="openDisplayLink" href="#" target="_blank" rel="noopener">Buka Display ↗</a>
+        <a class="btn btn-ghost" id="openDisplayVideoLink" href="#" target="cloudwords-display-video" rel="noopener">Buka Display Video ↗</a>
       </div>
     </header>
 
@@ -76,9 +77,16 @@
           </header>
 
           <p class="panel-desc">
-            Mulai room akan membuka pemilih layar, merekam tab <strong>Display</strong>, lalu
-            mengaktifkan form peserta. Room hanya bisa live setelah rekaman benar-benar berjalan.
+            Mulai room akan membuka <strong>Display Video</strong>, meminta izin share screen,
+            merekam tab Display Video, lalu mengaktifkan form peserta. Room hanya bisa live
+            setelah rekaman benar-benar berjalan.
           </p>
+
+          <ol class="record-steps">
+            <li>Buka <strong>Display Video</strong> di tab baru dan biarkan tetap terbuka.</li>
+            <li>Klik <strong>Mulai &amp; rekam</strong>.</li>
+            <li>Di dialog share screen, pilih tab <strong>Display Video</strong> — bukan tab operator.</li>
+          </ol>
 
           <div class="control-buttons">
             <button class="btn btn-success" id="startButton" type="button" disabled>● Mulai &amp; rekam</button>
@@ -87,6 +95,10 @@
           </div>
 
           <div class="panel-actions">
+            <label class="cue-toggle">
+              <input type="checkbox" id="startCueToggle" checked />
+              <span>Bunyi chime saat mulai</span>
+            </label>
             <button class="btn btn-ghost" id="resetButton" type="button" hidden>Reset jawaban</button>
           </div>
 
@@ -101,6 +113,11 @@
               <code class="link-row__value" id="displayLink">—</code>
               <button class="btn btn-ghost btn-small" id="copyDisplay" type="button">Salin</button>
             </div>
+            <div class="link-row">
+              <span class="link-row__label">Display Video</span>
+              <code class="link-row__value" id="displayVideoLink">—</code>
+              <button class="btn btn-ghost btn-small" id="copyDisplayVideo" type="button">Salin</button>
+            </div>
           </div>
         </section>
 
@@ -112,8 +129,9 @@
 
           <p class="panel-desc">
             Rekaman berjalan di perangkat ini sampai Anda menekan <strong>Akhiri sesi</strong>.
-            File otomatis diunduh. Jika share screen berhenti, room tetap live dan Anda bisa
-            melanjutkan dengan segmen baru.
+            File otomatis diunduh sebagai <strong>.mp4</strong> bila browser mendukung MP4
+            (Chrome/Edge/Safari terbaru); jika tidak, file disimpan sebagai .webm. Jika share
+            screen berhenti, room tetap live dan Anda bisa melanjutkan dengan segmen baru.
           </p>
 
           <div class="record-meta">
@@ -179,6 +197,7 @@
   <script src="/socket.io/socket.io.js" defer></script>
   <script src="/js/ui.js" defer></script>
   <script src="/js/recorder.js" defer></script>
+  <script src="/js/start-cue.js" defer></script>
   <script src="/js/operator.js" defer></script>
 </body>
 </html>
