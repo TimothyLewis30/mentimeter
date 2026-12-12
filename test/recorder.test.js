@@ -8,6 +8,7 @@ const {
   normalizePrefix,
   chooseMimeType,
   MIME_CANDIDATES,
+  AUDIO_MIME_CANDIDATES,
 } = require('../public/js/recorder');
 
 const date = new Date('2026-10-28T10:15:30.000Z');
@@ -57,4 +58,28 @@ test('chooseMimeType falls back to WebM when MP4 is unavailable', () => {
 test('chooseMimeType returns an empty string when nothing is supported', () => {
   assert.equal(chooseMimeType(() => false), '');
   assert.equal(chooseMimeType(null), '');
+});
+
+test('audio MIME candidates put MP4 audio+video before video-only MP4', () => {
+  const firstAudioMp4 = AUDIO_MIME_CANDIDATES.findIndex(
+    (type) => type.startsWith('video/mp4') && type.includes('mp4a')
+  );
+  const firstVideoMp4 = AUDIO_MIME_CANDIDATES.findIndex(
+    (type) => type === 'video/mp4'
+  );
+  assert.ok(firstAudioMp4 >= 0);
+  assert.ok(firstVideoMp4 === -1 || firstAudioMp4 < firstVideoMp4);
+});
+
+test('chooseMimeType prefers MP4 with audio when audio is enabled', () => {
+  const videoOnly = 'video/mp4;codecs=avc1.42E01E';
+  const withAudio = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
+  const chosen = chooseMimeType((type) => type === videoOnly || type === withAudio, true);
+  assert.equal(chosen, withAudio);
+});
+
+test('chooseMimeType still prefers video-only MP4 when audio is disabled', () => {
+  const chosen = chooseMimeType((type) => type.startsWith('video/mp4'), false);
+  assert.match(chosen, /^video\/mp4/);
+  assert.ok(!chosen.includes('mp4a'));
 });

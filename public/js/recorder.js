@@ -24,9 +24,19 @@
     'video/webm',
   ];
 
-  function chooseMimeType(isSupported) {
+  const AUDIO_MIME_CANDIDATES = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1.42001f,mp4a.40.2',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+  ];
+
+  function chooseMimeType(isSupported, hasAudio = false) {
     if (typeof isSupported !== 'function') return '';
-    for (const type of MIME_CANDIDATES) {
+    const candidates = hasAudio ? AUDIO_MIME_CANDIDATES : MIME_CANDIDATES;
+    for (const type of candidates) {
       try {
         if (isSupported(type)) return type;
       } catch (err) {
@@ -36,11 +46,11 @@
     return '';
   }
 
-  function pickMimeType() {
+  function pickMimeType(hasAudio = false) {
     if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
       return '';
     }
-    return chooseMimeType((type) => MediaRecorder.isTypeSupported(type));
+    return chooseMimeType((type) => MediaRecorder.isTypeSupported(type), hasAudio);
   }
 
   function formatDuration(ms) {
@@ -88,6 +98,8 @@
       this.state = 'idle';
       this.mediaRecorder = null;
       this.stream = null;
+      this.recordStream = null;
+      this.hasAudio = false;
       this.chunks = [];
       this.blob = null;
       this.url = null;
@@ -142,7 +154,7 @@
       });
     }
 
-    async start() {
+    async start(options = {}) {
       if (this.state === 'recording' || this.state === 'starting') return false;
 
       if (!ScreenRecorder.isSupported()) {
@@ -176,17 +188,35 @@
       }
 
       this.stream = stream;
-      this.mimeType = pickMimeType();
+
+      let audioTracks = [];
+      if (typeof options.getAudioStream === 'function') {
+        try {
+          const audioStream = await options.getAudioStream();
+          if (audioStream && typeof audioStream.getAudioTracks === 'function') {
+            audioTracks = audioStream.getAudioTracks();
+          }
+        } catch (err) {
+          console.warn('[recorder] Gagal menyiapkan audio latar, video tetap direkam:', err);
+        }
+      }
+
+      this.hasAudio = audioTracks.length > 0;
+      this.recordStream = this.hasAudio
+        ? new MediaStream([...stream.getVideoTracks(), ...audioTracks])
+        : stream;
+      this.mimeType = pickMimeType(this.hasAudio);
 
       try {
         const recorderOptions = { videoBitsPerSecond: 4500000 };
+        if (this.hasAudio) recorderOptions.audioBitsPerSecond = 128000;
         if (this.mimeType) recorderOptions.mimeType = this.mimeType;
 
         try {
-          this.mediaRecorder = new MediaRecorder(stream, recorderOptions);
+          this.mediaRecorder = new MediaRecorder(this.recordStream, recorderOptions);
         } catch (err) {
           // Sebagian browser menolak opsi mimeType/videoBitsPerSecond tertentu.
-          this.mediaRecorder = new MediaRecorder(stream);
+          this.mediaRecorder = new MediaRecorder(this.recordStream);
         }
       } catch (err) {
         this.stopTracks();
@@ -347,17 +377,23 @@
         });
       }
 
-      if (this.stream) {
-        this.stream.getTracks().forEach((track) => {
+      const streams = [];
+      if (this.recordStream && this.recordStream !== this.stream) streams.push(this.recordStream);
+      if (this.stream) streams.push(this.stream);
+
+      streams.forEach((stream) => {
+        stream.getTracks().forEach((track) => {
           try {
             track.stop();
           } catch (err) {
             /* ignore */
           }
         });
-        this.stream = null;
-      }
+      });
 
+      this.stream = null;
+      this.recordStream = null;
+      this.hasAudio = false;
       this._trackEndedHandler = null;
     }
 
@@ -378,6 +414,13 @@
 
   if (typeof window !== 'undefined') window.ScreenRecorder = ScreenRecorder;
   if (typeof module === 'object' && module.exports) {
-    module.exports = { ScreenRecorder, buildFilename, normalizePrefix, chooseMimeType, MIME_CANDIDATES };
+    module.exports = {
+      ScreenRecorder,
+      buildFilename,
+      normalizePrefix,
+      chooseMimeType,
+      MIME_CANDIDATES,
+      AUDIO_MIME_CANDIDATES,
+    };
   }
 })();
