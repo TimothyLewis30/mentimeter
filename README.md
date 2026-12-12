@@ -51,6 +51,11 @@ yang memuat token rahasia per room.
 - Recording terputus tidak mengakhiri room; operator bisa memulai **segmen baru**.
 - Opsional: chime singkat (Web Audio, tanpa file audio) diputar saat room live.
   Bisa dimatikan lewat toggle operator.
+- Opsional: **musik latar** untuk rekaman. Operator menekan **Tambah audio**
+  sebelum mulai; lagu diputar, ikut terekam, dan bisa di-mute saat sesi
+  berjalan. Tanpa tombol ini, rekaman tetap video tanpa audio.
+- Lagu berdurasi sekitar 4:32; mendekati akhir volume di-fade-out, lalu lagu
+  diulang dari awal dengan fade-in sampai sesi diakhiri.
 
 ### QR untuk peserta
 - Display menampilkan **QR besar di tengah** saat room `waiting`.
@@ -58,6 +63,9 @@ yang memuat token rahasia per room.
   lapang.
 - **Link peserta tetap ditampilkan sebagai teks** di samping/bawah QR, sehingga
   peserta bisa memakai link langsung tanpa harus scan.
+- Ukuran QR dibatasi tinggi viewport, dan panel QR tidak boleh meluap ke kartu
+  pertanyaan. Pada layar pendek, teks penjelas sekunder disembunyikan lebih
+  dulu; QR dan link peserta tetap terlihat.
 - QR dibuat server-side (`qrcode`) dan mengarah ke `/room/<roomId>`.
 - Base URL QR mengikuti `PUBLIC_URL` bila di-set; jika tidak, memakai origin
   request. Set `PUBLIC_URL` agar QR dan link benar saat diakses dari HP lewat
@@ -95,12 +103,24 @@ yang memuat token rahasia per room.
   mendukung MP4, file disimpan `.webm` dan operator mendapat peringatan.
 - File otomatis diunduh ke perangkat operator; tidak ada upload rekaman ke server.
 - Nama file memuat nama room dan nomor segmen (`displayvideo-<room>-partN`).
+- **Audio opsional:** tombol **Tambah audio** di panel operator. Saat aktif,
+  lagu dari `/audio/audio_mentimeter.mp3` diputar dan track audionya dicampur ke
+  stream video layar (`MediaStreamDestination`), sehingga hasilnya satu file
+  `.mp4` berisi video + musik. Jika audio gagal diputar, rekaman tetap berjalan
+  tanpa musik dan operator melihat peringatan.
+- Saat audio aktif, MIME yang dipilih adalah
+  `video/mp4;codecs=avc1.42E01E,mp4a.40.2` (fallback WebM + Opus). Tanpa audio,
+  recorder memakai MP4 video-only seperti sebelumnya.
+- Selama merekam, tombol audio berfungsi sebagai mute/unmute; mute ikut terekam.
+- Musik berhenti otomatis saat recorder berhenti, End, atau operator digantikan.
 
 ### Branding
 - Nama gereja default **GKY Alam Sutera** dan logo di
   `/branding/LOGO GKY ALSUT.png`.
 - Dipakai di **Display** dan **Display Video** (logo + nama di kiri atas).
 - Ganti file logo dan/atau ubah `CHURCH_NAME` / `CHURCH_LOGO` sesuai kebutuhan.
+- Mengganti isi file `public/branding/LOGO GKY ALSUT.png` langsung berlaku di
+  Display dan Display Video tanpa mengubah path.
 - Branding diekspos lewat `GET /api/branding`.
 
 ### Super admin
@@ -165,8 +185,10 @@ mentimeter/
 │   │   ├── wordcloud-center.js  # Jaminan kata teratas di tengah
 │   │   ├── wordcloud-balance.js # Seimbangkan jumlah kata kiri/kanan
 │   │   ├── wordcloud-overlap.js # Validator kata tidak bertabrakan
-│   │   ├── recorder.js          # ScreenRecorder (MP4-first)
+│   │   ├── recorder.js          # ScreenRecorder (MP4-first, audio opsional)
+│   │   ├── background-audio.js  # Musik latar + MediaStreamDestination
 │   │   └── start-cue.js         # Chime Web Audio saat mulai
+│   ├── audio/audio_mentimeter.mp3 # Musik latar rekaman (opsional)
 │   └── vendor/d3.layout.cloud.js
 ├── scripts/
 │   ├── copy-vendor.js
@@ -432,6 +454,14 @@ Handshake auth: `{ token }` (token dari `POST /api/admin/login`).
 - Chime mulai memakai Web Audio API (tanpa file audio). Browser mengizinkan
   audio setelah klik Start; toggle di halaman operator tersimpan di
   `localStorage`.
+- **Musik latar opsional:** pilih **Tambah audio** sebelum menekan Start. Lagu
+  mulai diputar setelah izin screen share diberikan (jadi membatalkan share
+  screen tidak meninggalkan musik yang jalan sendiri), dicampur ke rekaman, dan
+  berhenti saat End. Pilihan audio juga tersimpan di `localStorage`.
+- Lagu di-loop manual: fade-out mendekati akhir, jeda singkat, lalu fade-in dari
+  awal. Durasi asli file contoh sekitar 4:32.
+- Jika browser tidak mendukung `AudioContext`/`MediaStreamDestination`, tombol
+  audio dinonaktifkan dengan pesan; rekaman video tetap bisa dilakukan.
 
 Jika tombol rekam tidak aktif, pastikan browser mendukung
 `navigator.mediaDevices.getDisplayMedia` dan `MediaRecorder` (Chrome/Edge/Firefox
@@ -463,7 +493,7 @@ Test memakai `node:test` dan mencakup:
 - kartu pertanyaan (label, font Plus Jakarta Sans, background) di Display dan Display Video;
 - navbar hanya dirender di halaman Superadmin.
 
-Saat ini: **73 test lulus**.
+Saat ini: **76 test lulus**.
 
 ---
 

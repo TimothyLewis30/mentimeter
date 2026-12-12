@@ -53,7 +53,9 @@ form diganti pesan penutup.
 1. Buka `/display` atau link display yang dibagikan.
 2. Pilih room.
 3. Saat `waiting`, tampil **QR besar di tengah** untuk bergabung, disertai
-   **link peserta sebagai teks** agar bisa dibuka langsung.
+   **link peserta sebagai teks** agar bisa dibuka langsung. Ukuran QR dibatasi
+   tinggi viewport dan panelnya tidak meluap, jadi kartu pertanyaan tidak
+   tertutup pada layar pendek.
 4. Saat `live`, QR mengecil ke **kanan bawah**; link peserta tetap tampil;
    word cloud dan statistik (Peserta, Jawaban) ikut tampil.
 5. Kiri atas menampilkan logo + nama gereja (`GKY Alam Sutera`), menggantikan
@@ -110,6 +112,13 @@ link, teks bantuan hanya menyuruh menghubungi Superadmin secara langsung.
 - **Reset jawaban** — hanya tersedia saat room `waiting`.
 - **Bunyi chime saat mulai** — toggle opsional (default aktif); chime dibuat
   dengan Web Audio API dan disimpan di `localStorage`.
+- **Tambah audio** — toggle musik latar untuk rekaman (default nonaktif).
+  Saat aktif, lagu diputar, dicampur ke file rekaman, dan tombol berubah
+  menjadi mute/unmute selama sesi berjalan. Tanpa audio, rekaman tetap video
+  layar. Pilihan disimpan di `localStorage`.
+- Jika audio gagal diputar, rekaman tetap berjalan tanpa musik dan muncul
+  peringatan; jika tombol ditekan setelah rekaman mulai tanpa audio, operator
+  diberi tahu bahwa audio harus dipilih sebelum mulai.
 
 Jika izin screen share dibatalkan, room tetap `waiting` dan peserta belum bisa
 menjawab.

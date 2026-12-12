@@ -48,7 +48,7 @@ Desain multi-room yang menjadi acuan ada di
 
 ## Status verifikasi
 
-- `npm test` — **73 test lulus**.
+- `npm test` - **76 test lulus**.
 - Verifikasi runtime: lobby, `/display`, `/join`, `/operator`, `/admin`,
   `/superadmin`, redirect `/room` → `/join`, login admin, alur tempel link
   operator, dan navbar hanya di Superadmin sudah diuji.

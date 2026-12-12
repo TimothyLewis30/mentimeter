@@ -116,8 +116,9 @@ npm start
 7. Di perangkat operator, buka **Admin Room** (`/operator`), tempel link
    operator, lalu klik **Buka Admin Room**.
 8. Klik **Mulai & rekam**, pilih tab **Display**.
-9. Peserta mengirim jawaban; word cloud tampil live.
-10. Klik **Akhiri sesi**; rekaman berhenti dan file terunduh.
+9. Opsional: klik **Tambah audio** sebelum mulai agar lagu ikut terekam.
+10. Peserta mengirim jawaban; word cloud tampil live.
+11. Klik **Akhiri sesi**; rekaman berhenti dan file terunduh.
 
 ## Recording
 
@@ -129,6 +130,13 @@ npm start
 - Jika share screen berhenti di tengah sesi, room tetap `live`; status recording
   menjadi `interrupted`. Klik **Lanjutkan rekaman** untuk segmen baru.
 - File tidak di-upload. Nama file memuat nama room dan nomor segmen.
+- **Audio opsional:** tombol **Tambah audio** memutar
+  `/audio/audio_mentimeter.mp3` dan mencampur track audionya ke rekaman.
+  Tanpa tombol ini, file tetap video tanpa audio. Selama merekam, tombol
+  berfungsi mute/unmute dan mute ikut terekam. Lagu di-loop dengan fade-out
+  lalu fade-in; durasi file contoh sekitar 4:32.
+- Pastikan `public/audio/audio_mentimeter.mp3` ada saat deploy, dan
+  `public/branding/LOGO GKY ALSUT.png` berisi logo terbaru.
 
 ## Production
 

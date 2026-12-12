@@ -18,9 +18,9 @@ Perintah menjalankan seluruh `test/*.test.js` dengan `node:test`.
 | `test/wordcloud-center.test.js` | Kata teratas tepat di tengah, tie-break, scaling |
 | `test/wordcloud-balance.test.js` | Pembagian kata kiri/kanan seimbang, kata sumbu untuk jumlah ganjil, tanpa overlap |
 | `test/wordcloud-overlap.test.js` | Validator tabrakan kata |
-| `test/recorder.test.js` | Nama file rekaman per room/segmen |
+| `test/recorder.test.js` | Nama file rekaman per room/segmen, pemilihan MIME video-only vs audio+video |
 
-Hasil terakhir: **73 test lulus, 0 gagal**.
+Hasil terakhir: **76 test lulus, 0 gagal**.
 
 Menjalankan satu file:
 
@@ -111,6 +111,13 @@ npm start
 - [ ] Dua room live tidak saling bocor jawaban.
 - [ ] **Akhiri sesi** menghentikan room dan recording.
 - [ ] Room `ended` menolak jawaban baru.
+- [ ] **Tambah audio** sebelum mulai: lagu terdengar dan file rekaman berisi
+      audio (MP4 dengan AAC; fallback WebM + Opus).
+- [ ] Tanpa **Tambah audio**, file rekaman tetap video tanpa audio.
+- [ ] Saat merekam dengan audio, tombol audio melakukan mute/unmute; mute ikut
+      terekam.
+- [ ] **Akhiri sesi** menghentikan musik dan mengunduh file.
+- [ ] Sesi lebih lama dari durasi lagu: lagu fade-out lalu ulang dengan fade-in.
 
 ### Word cloud
 
@@ -130,7 +137,11 @@ npm start
 - [ ] Font pertanyaan tampil sebagai Plus Jakarta Sans (bukan font sistem biasa).
 - [ ] Kiri atas menampilkan logo + `GKY Alam Sutera`.
 - [ ] Display `waiting` menampilkan QR besar + link peserta sebagai teks.
+- [ ] QR `waiting` tidak menutupi kartu pertanyaan pada 1366×768, 1024×600,
+      dan 1920×1080; link peserta tetap terlihat.
 - [ ] Display `live` menampilkan QR kecil + link di kanan bawah.
+- [ ] Mengganti isi `public/branding/LOGO GKY ALSUT.png` langsung terlihat tanpa
+      mengubah path.
 
 ### Keamanan data
 

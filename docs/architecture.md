@@ -46,7 +46,7 @@ Halaman statis dilayani dari `public/`:
 | Pemilih Peserta | `picker.html` + `picker.js` | Memilih room untuk mengirim jawaban |
 | Waiting room / jawaban | `room.html` + `room.js` | Menunggu operator, lalu mengirim jawaban |
 | Display | `display.html` + `display.js` | Word cloud dan statistik satu room |
-| Admin Room | `operator.html` + `operator.js` + `recorder.js` | Start/end sesi dan screen recording |
+| Admin Room | `operator.html` + `operator.js` + `recorder.js` + `background-audio.js` | Start/end sesi, screen recording, musik latar opsional |
 | Entry Admin Room | `operator-entry.html` + `operator-entry.js` | Menempel link operator + token |
 | Superadmin | `admin.html` + `admin.js` | CRUD room, link, preview read-only |
 
