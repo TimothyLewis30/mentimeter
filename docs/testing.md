@@ -20,7 +20,7 @@ Perintah menjalankan seluruh `test/*.test.js` dengan `node:test`.
 | `test/wordcloud-overlap.test.js` | Validator tabrakan kata |
 | `test/recorder.test.js` | Nama file rekaman per room/segmen, pemilihan MIME video-only vs audio+video |
 
-Hasil terakhir: **76 test lulus, 0 gagal**.
+Hasil terakhir: **81 test lulus, 0 gagal**.
 
 Menjalankan satu file:
 

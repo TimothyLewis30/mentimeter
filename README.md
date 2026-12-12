@@ -493,7 +493,7 @@ Test memakai `node:test` dan mencakup:
 - kartu pertanyaan (label, font Plus Jakarta Sans, background) di Display dan Display Video;
 - navbar hanya dirender di halaman Superadmin.
 
-Saat ini: **76 test lulus**.
+Saat ini: **81 test lulus**.
 
 ---
 
