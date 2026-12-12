@@ -32,6 +32,8 @@
   const copyDisplay = document.getElementById('copyDisplay');
   const copyDisplayVideo = document.getElementById('copyDisplayVideo');
   const startCueToggle = document.getElementById('startCueToggle');
+  const addAudioButton = document.getElementById('addAudioButton');
+  const audioNote = document.getElementById('audioNote');
   const recBadge = document.getElementById('recBadge');
   const recStatus = document.getElementById('recStatus');
   const recTimer = document.getElementById('recTimer');
@@ -93,6 +95,7 @@
     suppressInterrupt: false,
     isController: true,
     room: null,
+    audioTrackIncluded: false,
   };
 
   function createOwnerId() {
@@ -120,6 +123,137 @@
     } catch (err) {
       /* ignore storage failures */
     }
+  }
+
+  const AUDIO_KEY = 'cloudwords:background-audio';
+  const audioSupported = Boolean(
+    window.BackgroundAudio && window.BackgroundAudio.isSupported()
+  );
+
+  let backgroundAudio = null;
+  if (audioSupported) {
+    backgroundAudio = new window.BackgroundAudio({
+      src: '/audio/audio_mentimeter.mp3',
+      fadeMs: 1200,
+      gapMs: 600,
+      onError: (error) => {
+        console.warn('[operator] Background audio error:', error);
+      },
+    });
+  }
+
+  function audioEnabled() {
+    try {
+      return localStorage.getItem(AUDIO_KEY) === 'on';
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function setAudioEnabled(value) {
+    try {
+      localStorage.setItem(AUDIO_KEY, value ? 'on' : 'off');
+    } catch (err) {
+      /* ignore storage failures */
+    }
+  }
+
+  function updateAudioButton() {
+    if (!addAudioButton) return;
+
+    if (!audioSupported) {
+      addAudioButton.disabled = true;
+      addAudioButton.textContent = '♪ Audio tidak didukung';
+      addAudioButton.dataset.state = 'off';
+      addAudioButton.setAttribute('aria-pressed', 'false');
+      if (audioNote) audioNote.textContent = 'Browser ini tidak mendukung audio rekaman.';
+      return;
+    }
+
+    const recording = Boolean(recorder && recorder.isRecording());
+
+    if (recording && state.audioTrackIncluded) {
+      const muted = Boolean(backgroundAudio && backgroundAudio.muted);
+      addAudioButton.disabled = false;
+      addAudioButton.textContent = muted ? '♪ Audio dijeda' : '♪ Audio aktif';
+      addAudioButton.dataset.state = muted ? 'muted' : 'on';
+      addAudioButton.setAttribute('aria-pressed', String(!muted));
+      if (audioNote) {
+        audioNote.textContent = muted
+          ? 'Musik dijeda; klik untuk melanjutkan.'
+          : 'Musik ikut terekam.';
+      }
+      return;
+    }
+
+    if (recording) {
+      addAudioButton.disabled = false;
+      addAudioButton.textContent = '♪ Tambah audio';
+      addAudioButton.dataset.state = 'off';
+      addAudioButton.setAttribute('aria-pressed', 'false');
+      if (audioNote) audioNote.textContent = 'Audio harus dipilih sebelum mulai merekam.';
+      return;
+    }
+
+    const enabled = audioEnabled();
+    addAudioButton.disabled = false;
+    addAudioButton.textContent = enabled ? '♪ Audio aktif' : '♪ Tambah audio';
+    addAudioButton.dataset.state = enabled ? 'on' : 'off';
+    addAudioButton.setAttribute('aria-pressed', String(enabled));
+    if (audioNote) {
+      audioNote.textContent = enabled ? 'Lagu diputar dan ikut terekam.' : 'Rekaman tanpa musik.';
+    }
+  }
+
+  function toggleAudio() {
+    if (!audioSupported) return;
+
+    const recording = Boolean(recorder && recorder.isRecording());
+    if (recording) {
+      if (!state.audioTrackIncluded) {
+        UI.toast('Audio hanya bisa diaktifkan sebelum mulai merekam.', 'warning', 5000);
+        return;
+      }
+      if (!backgroundAudio || !backgroundAudio.playing) {
+        UI.toast('Track audio tidak aktif di segmen ini.', 'warning', 5000);
+        return;
+      }
+      backgroundAudio.setMuted(!backgroundAudio.muted);
+      updateAudioButton();
+      return;
+    }
+
+    const next = !audioEnabled();
+    setAudioEnabled(next);
+    updateAudioButton();
+    UI.toast(
+      next ? 'Musik akan diputar saat mulai merekam.' : 'Rekaman akan dibuat tanpa musik.',
+      'success'
+    );
+  }
+
+  function buildAudioGetter() {
+    if (!audioSupported || !backgroundAudio || !audioEnabled()) return null;
+    return async () => {
+      try {
+        await backgroundAudio.start();
+        return backgroundAudio.stream;
+      } catch (err) {
+        console.warn('[operator] Audio gagal diputar:', err);
+        UI.toast('Audio gagal diputar. Rekaman tetap berjalan tanpa musik.', 'warning', 6000);
+        setAudioEnabled(false);
+        updateAudioButton();
+        return null;
+      }
+    };
+  }
+
+  function stopBackgroundAudio() {
+    if (!backgroundAudio) return;
+    state.audioTrackIncluded = false;
+    backgroundAudio.stop().catch((err) => {
+      console.warn('[operator] Gagal menghentikan audio:', err);
+    });
   }
 
   function delay(ms) {
@@ -166,6 +300,11 @@
     startCueToggle.addEventListener('change', () => setCueEnabled(startCueToggle.checked));
   }
 
+  if (addAudioButton) {
+    addAudioButton.addEventListener('click', toggleAudio);
+  }
+  updateAudioButton();
+
   if (!token) {
     showAuthError('Link operator tidak memuat token. Minta link operator baru dari super admin.');
   } else {
@@ -194,6 +333,8 @@
 
   function showSuperseded(title, message) {
     state.superseded = true;
+    stopBackgroundAudio();
+    updateAudioButton();
     supersededBanner.hidden = false;
     supersededTitle.textContent = title;
     supersededText.textContent = message;
@@ -266,6 +407,10 @@
     if (payload && payload.state === 'recording') {
       state.serverRecording = { ...(state.serverRecording || {}), status: 'recording' };
     }
+    if (payload && (payload.state === 'stopped' || payload.state === 'idle')) {
+      stopBackgroundAudio();
+    }
+    updateAudioButton();
     updateControls();
   }
 
@@ -314,9 +459,11 @@
   function stopRecorderForEnd() {
     if (!recorder) return;
     state.suppressInterrupt = true;
+    stopBackgroundAudio();
     if (recorder.isRecording() || recorder.state === 'starting') {
       recorder.stop();
     }
+    updateAudioButton();
   }
 
   function updateRoomMeta(room) {
@@ -393,13 +540,19 @@
 
     try {
       if (videoWindow) await delay(350);
-      await recorder.start();
+      await recorder.start({ getAudioStream: buildAudioGetter() });
     } catch (err) {
       state.starting = false;
+      state.audioTrackIncluded = false;
+      stopBackgroundAudio();
       updateControls();
+      updateAudioButton();
       setRecorderBadge('idle');
       return;
     }
+
+    state.audioTrackIncluded = Boolean(recorder.hasAudio);
+    updateAudioButton();
 
     socket.timeout(8000).emit(
       'operator:start',
@@ -447,12 +600,18 @@
     updateControls();
 
     try {
-      await recorder.start();
+      await recorder.start({ getAudioStream: buildAudioGetter() });
     } catch (err) {
       state.starting = false;
+      state.audioTrackIncluded = false;
+      stopBackgroundAudio();
       updateControls();
+      updateAudioButton();
       return;
     }
+
+    state.audioTrackIncluded = Boolean(recorder.hasAudio);
+    updateAudioButton();
 
     socket.timeout(8000).emit(
       'operator:resume-recording',
@@ -539,6 +698,7 @@
 
     if (payload.room.status === 'ended') {
       state.suppressInterrupt = true;
+      stopBackgroundAudio();
       if (recorder && (recorder.isRecording() || recorder.state === 'starting')) recorder.stop();
       endButton.hidden = true;
       startButton.hidden = true;
@@ -690,6 +850,7 @@
   resetButton.addEventListener('click', resetAnswers);
 
   window.addEventListener('beforeunload', (event) => {
+    if (backgroundAudio) backgroundAudio.dispose();
     if (recorder && recorder.isRecording()) {
       event.preventDefault();
       event.returnValue = 'Rekaman masih berjalan. Menutup tab akan menghentikan rekaman.';

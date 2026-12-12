@@ -2429,6 +2429,25 @@ body > .toast-host {
   user-select: none;
 }
 
+.audio-toggle[data-state='on'] {
+  border-color: rgba(94, 234, 212, 0.45);
+  background: rgba(94, 234, 212, 0.12);
+  color: #9df5d2;
+}
+
+.audio-toggle[data-state='muted'] {
+  border-color: rgba(251, 191, 36, 0.42);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fcd34d;
+}
+
+.audio-note {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-soft);
+  font-size: 0.72rem;
+}
+
 .cue-toggle input {
   width: 16px;
   height: 16px;
