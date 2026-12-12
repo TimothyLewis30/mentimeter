@@ -913,6 +913,8 @@ body > .toast-host {
   padding: clamp(1rem, 3vw, 2.4rem);
   text-align: center;
   pointer-events: none;
+  max-height: 100%;
+  overflow: hidden;
 }
 
 .display-qr-panel__eyebrow {
@@ -935,7 +937,7 @@ body > .toast-host {
 
 .display-qr-panel__frame img {
   display: block;
-  width: clamp(190px, 26vw, 330px);
+  width: clamp(170px, min(26vw, 34vh), 330px);
   height: auto;
   border-radius: clamp(8px, 1vw, 12px);
 }
@@ -2078,6 +2080,45 @@ body > .toast-host {
   .toast-host {
     right: 12px;
     bottom: 12px;
+  }
+}
+
+@media (max-height: 1000px) {
+  .display-qr-panel {
+    gap: 0.45rem;
+    padding: 0.6rem 1rem;
+  }
+
+  .display-qr-panel__frame {
+    padding: 0.5rem;
+  }
+
+  .display-qr-panel__frame img {
+    width: clamp(150px, 30vh, 250px);
+  }
+
+  .display-qr-panel p {
+    display: none;
+  }
+
+  .display-qr-panel h2 {
+    font-size: clamp(1rem, 1.6vw, 1.3rem);
+  }
+}
+
+@media (max-height: 600px) {
+  .display-qr-panel {
+    justify-content: flex-start;
+    padding-top: 0.5rem;
+  }
+
+  .display-qr-panel__eyebrow,
+  .display-qr-panel h2 {
+    display: none;
+  }
+
+  .display-qr-panel__frame img {
+    width: clamp(130px, 28vh, 210px);
   }
 }
 
