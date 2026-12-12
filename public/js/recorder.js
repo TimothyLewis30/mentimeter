@@ -27,7 +27,8 @@
   const AUDIO_MIME_CANDIDATES = [
     'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
     'video/mp4;codecs=avc1.42001f,mp4a.40.2',
-    'video/mp4',
+    // 'video/mp4' polos sengaja tidak dipakai: recorder akan memilihnya walau
+    // browser tidak punya encoder AAC, sehingga track audio hilang diam-diam.
     'video/webm;codecs=vp9,opus',
     'video/webm;codecs=vp8,opus',
     'video/webm',
@@ -194,7 +195,9 @@
         try {
           const audioStream = await options.getAudioStream();
           if (audioStream && typeof audioStream.getAudioTracks === 'function') {
-            audioTracks = audioStream.getAudioTracks();
+            audioTracks = audioStream
+              .getAudioTracks()
+              .filter((track) => track && track.readyState !== 'ended');
           }
         } catch (err) {
           console.warn('[recorder] Gagal menyiapkan audio latar, video tetap direkam:', err);
@@ -377,19 +380,17 @@
         });
       }
 
-      const streams = [];
-      if (this.recordStream && this.recordStream !== this.stream) streams.push(this.recordStream);
-      if (this.stream) streams.push(this.stream);
-
-      streams.forEach((stream) => {
-        stream.getTracks().forEach((track) => {
+      // Hanya track layar milik recorder yang dihentikan. Track audio latar
+      // dipinjam dari BackgroundAudio dan harus tetap dikelola pemiliknya.
+      if (this.stream) {
+        this.stream.getTracks().forEach((track) => {
           try {
             track.stop();
           } catch (err) {
             /* ignore */
           }
         });
-      });
+      }
 
       this.stream = null;
       this.recordStream = null;

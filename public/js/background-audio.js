@@ -42,6 +42,9 @@
       this._endingFade = false;
       this._stopping = false;
       this._restartTimer = null;
+      this._startPromise = null;
+      this._stopPromise = null;
+      this._startSeq = 0;
 
       this._handleTimeUpdate = this._handleTimeUpdate.bind(this);
       this._handleEnded = this._handleEnded.bind(this);
@@ -156,41 +159,89 @@
       return audio;
     }
 
-    _waitForCanPlay(audio) {
+    _waitForCanPlay(audio, signal) {
       if (audio.readyState >= 3) return Promise.resolve();
       return new Promise((resolve, reject) => {
+        let settled = false;
         const cleanup = () => {
           audio.removeEventListener('canplay', onReady);
           audio.removeEventListener('error', onError);
+          if (signal) signal.removeEventListener('abort', onCancel);
         };
-        const onReady = () => {
+        const finish = (callback, value) => {
+          if (settled) return;
+          settled = true;
           cleanup();
-          resolve();
+          callback(value);
         };
-        const onError = () => {
-          cleanup();
-          reject(new Error('File audio tidak bisa dimuat.'));
-        };
+        const onReady = () => finish(resolve);
+        const onError = () => finish(reject, new Error('File audio tidak bisa dimuat.'));
+        // Stop/dispose membatalkan start yang sedang menunggu metadata; start
+        // lalu memeriksa _cancelled() dan keluar tanpa memasang graph audio.
+        const onCancel = () => finish(resolve);
         audio.addEventListener('canplay', onReady);
         audio.addEventListener('error', onError);
+        if (signal) signal.addEventListener('abort', onCancel, { once: true });
       });
     }
 
-    async start() {
-      if (this._playing) return true;
-      if (this._starting) return false;
-      if (!this.src) throw new Error('Sumber audio belum diatur.');
+    start() {
+      if (this._playing) return Promise.resolve(true);
+      if (this._startPromise) return this._startPromise;
+      if (!this.src) return Promise.reject(new Error('Sumber audio belum diatur.'));
 
+      const startId = ++this._startSeq;
+      this._startAbort = typeof AbortController === 'function' ? new AbortController() : null;
+      this._startPromise = (async () => {
+        if (this._stopPromise) {
+          try {
+            await this._stopPromise;
+          } catch (err) {
+            /* stop lama gagal; tetap coba mulai */
+          }
+        }
+        return this._doStart(startId);
+      })().finally(() => {
+        this._startPromise = null;
+      });
+      return this._startPromise;
+    }
+
+    _cancelled(startId) {
+      return startId !== this._startSeq || this._stopping;
+    }
+
+    _abortStart() {
+      const controller = this._startAbort;
+      this._startAbort = null;
+      if (!controller) return;
+      try {
+        controller.abort();
+      } catch (err) {
+        /* ignore */
+      }
+    }
+
+    async _doStart(startId) {
       this._starting = true;
       this._stopping = false;
       try {
         const context = await this._ensureContext();
-        this.audio = this._createElement();
+        if (this._cancelled(startId)) {
+          this._starting = false;
+          return false;
+        }
 
-        await this._waitForCanPlay(this.audio);
-        if (this._stopping) return false;
+        const element = this._createElement();
+        this.audio = element;
+        await this._waitForCanPlay(element, this._startAbort ? this._startAbort.signal : null);
+        if (this._cancelled(startId)) {
+          this._starting = false;
+          this._teardownGraph();
+          return false;
+        }
 
-        this.sourceNode = context.createMediaElementSource(this.audio);
+        this.sourceNode = context.createMediaElementSource(element);
         this.gainNode = context.createGain();
         this.gainNode.gain.value = 0;
         this.destination = context.createMediaStreamDestination();
@@ -202,8 +253,24 @@
         this._stream = this.destination.stream;
         this._endingFade = false;
 
-        this.audio.currentTime = 0;
-        await this.audio.play();
+        element.currentTime = 0;
+        await element.play();
+
+        // Konteks yang tetap suspended menghasilkan track "live" tapi bisu,
+        // jadi perlakukan sebagai kegagalan agar rekaman jatuh ke video-only.
+        if (!this.context || this.context.state !== 'running') {
+          throw new Error('AudioContext tidak aktif; musik tidak dapat direkam.');
+        }
+        if (this._cancelled(startId)) {
+          try {
+            element.pause();
+          } catch (err) {
+            /* ignore */
+          }
+          this._starting = false;
+          this._teardownGraph();
+          return false;
+        }
 
         this._playing = true;
         this._starting = false;
@@ -279,15 +346,30 @@
       this._emit();
     }
 
-    async stop() {
+    stop() {
+      if (this._stopPromise) return this._stopPromise;
+      this._stopPromise = this._doStop().finally(() => {
+        this._stopPromise = null;
+      });
+      return this._stopPromise;
+    }
+
+    async _doStop() {
+      // Naikkan sequence lebih dulu: start yang sedang berjalan tidak boleh
+      // menyelesaikan graph setelah stop dimulai.
+      this._startSeq += 1;
       this._stopping = true;
+      this._playing = false;
+      this._abortStart();
+
       if (this._restartTimer) {
         clearTimeout(this._restartTimer);
         this._restartTimer = null;
       }
+
       if (!this.audio) {
-        this._playing = false;
         this._teardownGraph();
+        this._stopping = false;
         this._emit();
         return;
       }
@@ -296,15 +378,7 @@
       this._fadeTo(0, fadeMs);
       await new Promise((resolve) => setTimeout(resolve, fadeMs));
 
-      const audio = this.audio;
-      try {
-        audio.pause();
-        audio.currentTime = 0;
-      } catch (err) {
-        /* ignore */
-      }
       this._teardownGraph();
-      this._playing = false;
       this._stopping = false;
       this._emit();
     }
@@ -357,13 +431,15 @@
     }
 
     dispose() {
+      this._startSeq += 1;
       this._stopping = true;
+      this._playing = false;
+      this._abortStart();
       if (this._restartTimer) {
         clearTimeout(this._restartTimer);
         this._restartTimer = null;
       }
       this._teardownGraph();
-      this._playing = false;
       this._stopping = false;
       if (this.context) {
         const context = this.context;

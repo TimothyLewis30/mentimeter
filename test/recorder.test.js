@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
+  ScreenRecorder,
   buildFilename,
   normalizePrefix,
   chooseMimeType,
@@ -82,4 +83,47 @@ test('chooseMimeType still prefers video-only MP4 when audio is disabled', () =>
   const chosen = chooseMimeType((type) => type.startsWith('video/mp4'), false);
   assert.match(chosen, /^video\/mp4/);
   assert.ok(!chosen.includes('mp4a'));
+});
+
+test('audio MIME candidates fall back to WebM+Opus instead of audio-less MP4', () => {
+  const chosen = chooseMimeType(
+    (type) => type === 'video/mp4' || type === 'video/webm;codecs=vp9,opus',
+    true
+  );
+  assert.equal(chosen, 'video/webm;codecs=vp9,opus');
+});
+
+test('stopTracks stops only the screen tracks the recorder owns', () => {
+  const recorder = new ScreenRecorder();
+  const video = {
+    kind: 'video',
+    stopped: 0,
+    addEventListener() {},
+    removeEventListener() {},
+    stop() {
+      this.stopped += 1;
+    },
+  };
+  const audio = {
+    kind: 'audio',
+    stopped: 0,
+    stop() {
+      this.stopped += 1;
+    },
+  };
+  recorder.stream = {
+    getTracks: () => [video],
+    getVideoTracks: () => [video],
+  };
+  recorder.recordStream = {
+    getTracks: () => [video, audio],
+    getAudioTracks: () => [audio],
+  };
+
+  recorder.stopTracks();
+
+  assert.equal(video.stopped, 1);
+  assert.equal(audio.stopped, 0, 'background audio owns its own track');
+  assert.equal(recorder.stream, null);
+  assert.equal(recorder.recordStream, null);
 });

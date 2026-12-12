@@ -236,13 +236,29 @@
     if (!audioSupported || !backgroundAudio || !audioEnabled()) return null;
     return async () => {
       try {
-        await backgroundAudio.start();
-        return backgroundAudio.stream;
+        const started = await backgroundAudio.start();
+        const stream = backgroundAudio.stream;
+        const liveTracks = stream
+          ? stream.getAudioTracks().filter((track) => track.readyState === 'live')
+          : [];
+
+        // start() bisa mengembalikan false bila stop menang balapan; stream
+        // lama juga bisa berisi track yang sudah ended. Keduanya harus
+        // diperlakukan gagal agar recorder tidak memasang track mati.
+        if (!started || !stream || liveTracks.length === 0) {
+          throw new Error('Track audio tidak aktif.');
+        }
+        return stream;
       } catch (err) {
         console.warn('[operator] Audio gagal diputar:', err);
         UI.toast('Audio gagal diputar. Rekaman tetap berjalan tanpa musik.', 'warning', 6000);
         setAudioEnabled(false);
         updateAudioButton();
+        try {
+          await backgroundAudio.stop();
+        } catch (stopErr) {
+          /* ignore */
+        }
         return null;
       }
     };
