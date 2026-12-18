@@ -928,6 +928,9 @@ body > .toast-host {
 
 .display-qr-panel__frame {
   padding: clamp(0.55rem, 1vw, 0.9rem);
+  /* Beri jarak seimbang ke link peserta di bawah agar QR berada di tengah
+     antara kartu pertanyaan dan link. */
+  margin-bottom: clamp(1.2rem, 4vh, 2.2rem);
   border-radius: clamp(14px, 1.8vw, 22px);
   background: #ffffff;
   box-shadow:
@@ -2080,6 +2083,14 @@ body > .toast-host {
   .toast-host {
     right: 12px;
     bottom: 12px;
+  }
+}
+
+@media (min-height: 1001px) {
+  .display-qr-panel__frame {
+    /* Layar besar menampilkan teks bantuan di bawah link sehingga QR perlu
+       jarak ekstra agar tetap seimbang antara pertanyaan dan link. */
+    margin-bottom: 4.6rem;
   }
 }
 
